@@ -123,6 +123,8 @@ table.t{width:100%;border-collapse:collapse;font-size:15px;background:#fff}
 table.t th,table.t td{border:1px solid var(--line);padding:6px 8px;text-align:center}
 table.t th{background:#f6f8fb}
 .hide{display:none!important}
+.syncb{font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:99px;text-decoration:none;white-space:nowrap;background:rgba(255,255,255,.18);color:#fff}
+.syncb.warn{background:#ffe2a8;color:#5c3700}.syncb.fail{background:#ffd0d0;color:#7c1414}.syncb.pass{background:rgba(255,255,255,.18);color:#fff}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:99px;font-size:15px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
 a{color:var(--blue)}
@@ -149,6 +151,7 @@ a{color:var(--blue)}
    ===================================================================== */
 
 const APP_TITLE = 'ROW Field Evaluation';
+const APP_VERSION = '1.2 · Dec 15, 2026';
 const STORE_KEY = 'athensRowEval.v1';
 
 /* ---------- small helpers ---------- */
@@ -457,8 +460,8 @@ function loadDB() {
   try { const d = JSON.parse(localStorage.getItem(STORE_KEY)); if (d && d.sections) return d; } catch (e) {}
   return { sections: [], seq: 1, settings: { evaluator: '', tag: '' } };
 }
-function save() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); }
+function save(changed = true) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); if (changed && typeof scheduleSync === 'function') { scheduleSync(); updateSyncBadge(); } }
   catch (e) { alert('Could not save — phone storage may be full. Export your data now.'); }
 }
 const getSec = id => DB.sections.find(s => s.id === id);
@@ -528,7 +531,8 @@ async function thumbURL(id) { if (thumbURLs[id]) return thumbURLs[id]; const b =
    ===================================================================== */
 const app = $('#app');
 function setHeader(title, backHref, backLabel) {
-  $('#hdr').innerHTML = (backHref ? `<a class="back" href="${backHref}">‹ ${esc(backLabel || 'Back')}</a>` : '') + `<h1>${esc(title)}</h1>`;
+  $('#hdr').innerHTML = (backHref ? `<a class="back" href="${backHref}">‹ ${esc(backLabel || 'Back')}</a>` : '') + `<h1>${esc(title)}</h1><a href="#/data" id="syncBadge" class="syncb"></a>`;
+  updateSyncBadge();
 }
 function setNav(which) { $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.nav === which)); }
 
@@ -539,6 +543,10 @@ function route() {
   else if (p[0] === 'f' && getFeat(getSec(p[1]), p[2])) featureView(getSec(p[1]), getFeat(getSec(p[1]), p[2]));
   else if (p[0] === 'ref') refView();
   else if (p[0] === 'data') dataView();
+  else if (p[0] === 'setup' && p[1] && p[2]) {
+    DB.settings.syncUrl = decodeURIComponent(p[1]).trim(); DB.settings.syncKey = decodeURIComponent(p[2]).trim(); save(false);
+    history.replaceState(null, '', location.pathname + '#/data'); dataView(); toast('Google Sheet sync is set up'); syncAll(false); return;
+  }
   else { location.hash = '#/'; return; }
   window.scrollTo(0, 0);
 }
@@ -560,7 +568,8 @@ function homeView() {
     </div>
     <button class="btn pri big" id="newSec">＋ Start a new section</button>
     <h2 style="margin:20px 2px 10px;font-size:17px">Sections on this phone (${secs.length})</h2>
-    <div class="list">${secs.length ? secs.map(secItem).join('') : '<div class="muted">No sections yet. Tap “Start a new section” when you get to your first street.</div>'}</div>`;
+    <div class="list">${secs.length ? secs.map(secItem).join('') : '<div class="muted">No sections yet. Tap “Start a new section” when you get to your first street.</div>'}</div>
+    <div class="muted small" style="text-align:center;margin:18px 0 8px">App version ${APP_VERSION}</div>`;
   $('#setEval').oninput = e => { DB.settings.evaluator = e.target.value; if (!DB.settings.tag) { /* leave blank until user sets */ } save(); };
   $('#setTag').oninput = e => { DB.settings.tag = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); e.target.value = DB.settings.tag; save(); };
   $('#newSec').onclick = () => {
@@ -620,6 +629,7 @@ function sectionView(s) {
   $('#delSec').onclick = async () => {
     if (!confirm(`Delete section ${s.code} and everything in it? This cannot be undone.`)) return;
     for (const f of s.features) for (const id of allPhotoIds(f)) await PH.del(id).catch(() => {});
+    if (s.syncedAt) { DB.pendingDeletes = DB.pendingDeletes || []; DB.pendingDeletes.push(s.code); }
     DB.sections = DB.sections.filter(x => x !== s); save(); location.hash = '#/';
   };
 }
@@ -925,15 +935,16 @@ function readingText(c, r) {
     if (i.type === 'choice') { const o = i.opts.find(o => o[0] === v); return o && v ? `${i.label} ${o[1]}` : null; }
   }).filter(Boolean).join('; ');
 }
-const CHECK_COLS = ['Section', 'Date', 'Evaluator(s)', 'Street', 'From', 'To', 'Feature ID', 'Feature type', 'Location', 'Position', 'Latitude', 'Longitude', 'GPS accuracy (ft)', 'Feature options', 'Check #', 'Check', 'Requirement', 'Reference', 'Location # (within check)', 'Reading', 'Result', 'Out of compliance by', 'Unit', 'Status set by', 'Where / note', 'Photos', 'Feature notes'];
+const CHECK_COLS = ['Section', 'Date', 'Evaluator(s)', 'Street', 'From', 'To', 'Feature ID', 'Feature type', 'Location', 'Position', 'Latitude', 'Longitude', 'GPS accuracy (ft)', 'Feature options', 'Check #', 'Check', 'Requirement', 'Reference', 'Location # (within check)', 'Reading', 'Result', 'Out of compliance by', 'Unit', 'Status set by', 'Where / note', 'Photos', 'Feature notes', 'Photo links'];
 const RES_TXT = { pass: 'Pass', fail: 'FAIL', na: 'N/A' };
-function checkRows(onlyFails) {
+function checkRows(onlyFails, secs = DB.sections) {
   const rows = [CHECK_COLS];
-  DB.sections.forEach(s => s.features.forEach(f => {
+  const links = ph => (ph || []).map(p => p.url).filter(Boolean).join('\n');
+  secs.forEach(s => s.features.forEach(f => {
     const T = TYPES[f.type]; const optsTxt = T.opts.map(o => { const ch = o.choices.find(c => c[0] === f.opts[o.k]); return ch && ch[0] ? `${o.label.replace(/\?$/, '')}: ${ch[1]}` : null; }).filter(Boolean).join('; ');
     const head = [s.code, s.date, s.evaluators, s.street, s.from, s.to, f.code, T.label, f.loc, f.pos];
     const gps = o => [o.lat ?? '', o.lon ?? '', o.acc ? Math.round(o.acc * 3.28084) : ''];
-    if (f.type === 'bus' && f.opts.owner === 'outside') { if (!onlyFails) rows.push([...head, ...gps(f), optsTxt, '', 'Not evaluated', 'Outside City limits', '', '', '', 'Not evaluated', '', '', '', '', (f.ph || []).map(p => p.name).join(' '), f.notes]); return; }
+    if (f.type === 'bus' && f.opts.owner === 'outside') { if (!onlyFails) rows.push([...head, ...gps(f), optsTxt, '', 'Not evaluated', 'Outside City limits', '', '', '', 'Not evaluated', '', '', '', '', (f.ph || []).map(p => p.name).join(' '), f.notes, links(f.ph)]); return; }
     CHECKS[f.type].forEach(c => {
       if (!visible(f.type, c, f)) return;
       const r = rec(f, c.n); if (onlyFails && r.s !== 'fail') return;
@@ -944,23 +955,23 @@ function checkRows(onlyFails) {
         const result = all.length > 1 && res && res.s ? res.s : r.s;
         const fail = result === 'fail' && res && res.over;
         rows.push([...head, ...gps(sp.lat ? sp : f), optsTxt, c.n, c.name, badgeOf(c, f) + (c.sub ? ` (${c.sub})` : ''), c.ref, all.length > 1 ? `${i + 1} of ${all.length}` : '1',
-          readingText(c, sp), result ? RES_TXT[result] : 'Not checked', fail ? res.over : '', fail ? res.unit : '', r.s ? (r.man ? 'Evaluator' : 'Auto from reading') : '', sp.note, (sp.ph || []).map(p => p.name).join(' '), f.notes]);
+          readingText(c, sp), result ? RES_TXT[result] : 'Not checked', fail ? res.over : '', fail ? res.unit : '', r.s ? (r.man ? 'Evaluator' : 'Auto from reading') : '', sp.note, (sp.ph || []).map(p => p.name).join(' '), f.notes, links(sp.ph)]);
       });
     });
   }));
   return rows;
 }
-function sectionRows() {
-  const rows = [['Section', 'Date', 'Evaluator(s)', 'Street', 'From', 'To', 'Features checked', 'Checks done', 'Checks total', 'Issue locations', 'Complete', 'Result', 'Notes']];
-  DB.sections.forEach(s => { const st = secStats(s); rows.push([s.code, s.date, s.evaluators, s.street, s.from, s.to, st.feats, st.done, st.total, st.fails, s.complete ? 'Yes' : 'No',
-    st.fails ? `${st.fails} issue(s)` : (st.feats && st.done === st.total ? 'No issues found' : 'In progress'), s.notes]); });
+function sectionRows(secs = DB.sections) {
+  const rows = [['Section', 'Date', 'Evaluator(s)', 'Street', 'From', 'To', 'Features checked', 'Checks done', 'Checks total', 'Issue locations', 'Complete', 'Result', 'Notes', 'Last changed']];
+  secs.forEach(s => { const st = secStats(s); rows.push([s.code, s.date, s.evaluators, s.street, s.from, s.to, st.feats, st.done, st.total, st.fails, s.complete ? 'Yes' : 'No',
+    st.fails ? `${st.fails} issue(s)` : (st.feats && st.done === st.total ? 'No issues found' : 'In progress'), s.notes, new Date(s.updated || s.created).toLocaleString()]); });
   return rows;
 }
-function featureRows() {
-  const rows = [['Section', 'Feature ID', 'Feature type', 'Location', 'Position', 'Latitude', 'Longitude', 'GPS accuracy (ft)', 'Checks done', 'Checks total', 'Issue locations', 'Failed checks', 'Notes', 'Feature photos']];
-  DB.sections.forEach(s => s.features.forEach(f => { const st = featStats(f);
+function featureRows(secs = DB.sections) {
+  const rows = [['Section', 'Feature ID', 'Feature type', 'Location', 'Position', 'Latitude', 'Longitude', 'GPS accuracy (ft)', 'Checks done', 'Checks total', 'Issue locations', 'Failed checks', 'Notes', 'Feature photos', 'Feature photo links']];
+  secs.forEach(s => s.features.forEach(f => { const st = featStats(f);
     const failed = CHECKS[f.type].filter(c => visible(f.type, c, f) && rec(f, c.n).s === 'fail').map(c => { const k = failSpots(c, f).length; return `${c.n} ${c.name}${k > 1 ? ` (${k} locations)` : ''}`; }).join('; ');
-    rows.push([s.code, f.code, TYPES[f.type].label, f.loc, f.pos, f.lat ?? '', f.lon ?? '', f.acc ? Math.round(f.acc * 3.28084) : '', st.done, st.total, st.excluded ? 'Not evaluated' : st.fails, failed, f.notes, (f.ph || []).map(p => p.name).join(' ')]); }));
+    rows.push([s.code, f.code, TYPES[f.type].label, f.loc, f.pos, f.lat ?? '', f.lon ?? '', f.acc ? Math.round(f.acc * 3.28084) : '', st.done, st.total, st.excluded ? 'Not evaluated' : st.fails, failed, f.notes, (f.ph || []).map(p => p.name).join(' '), (f.ph || []).map(p => p.url).filter(Boolean).join('\n')]); }));
   return rows;
 }
 function geojson() {
@@ -1024,7 +1035,18 @@ function dataView() {
   const nP = DB.sections.reduce((a, s) => a + s.features.reduce((b, f) => b + allPhotoIds(f).length, 0), 0);
   app.innerHTML = `
     <div class="card"><h2>On this phone</h2><div class="pills"><span class="pill blue">${nS} sections</span><span class="pill blue">${nF} features</span><span class="pill fail">${nI} issues</span><span class="pill blue">${nP} photos</span></div></div>
-    <div class="banner warn">Everything is stored only on this phone. Export at the end of each day and save the file somewhere shared (email, OneDrive, Google Drive, etc.).</div>
+    <div class="card"><h2>Google Sheet sync</h2>
+      <div id="syncLong" class="banner"></div>
+      <label class="f">Web app URL<input id="syncUrl" value="${esc(DB.settings.syncUrl || '')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="f">Access code<input id="syncKey" value="${esc(DB.settings.syncKey || '')}" placeholder="Same code word as in the script" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <button class="btn full" id="syncTest">Test connection</button>
+        <button class="btn pri full" id="syncNow">Sync now</button>
+      </div>
+      <button class="btn full" id="syncShare" style="margin-top:10px">Share setup link with other phones</button>
+      <div class="muted small" style="margin-top:8px">Changes sync on their own a few seconds after you make them, and again when you close the app. If there’s no signal, they wait and go out once you’re back online.</div>
+    </div>
+    <div class="banner ${syncOn() ? 'info' : 'warn'}">${syncOn() ? 'The Google Sheet is your main record. These files are an extra backup.' : 'Until Google Sheet sync is set up, everything is stored only on this phone. Export at the end of each day.'}</div>
     <div class="card"><h2>Spreadsheets (open in Excel)</h2>
       <div style="display:grid;gap:10px">
         <button class="btn pri full" data-exp="issues">Issues only (CSV)</button>
@@ -1045,7 +1067,8 @@ function dataView() {
       </div>
       <div class="muted small" style="margin-top:8px">Merging adds sections from the file; sections already on this phone are updated if the file’s copy is newer. Backup files don’t include photos — use the .zip for those.</div>
     </div>
-    <div class="card"><h2>Danger zone</h2><button class="btn danger full" id="wipe">Delete all data on this phone</button></div>`;
+    <div class="card"><h2>Danger zone</h2><button class="btn danger full" id="wipe">Delete all data on this phone</button><div class="muted small" style="margin-top:8px">Deleting here does not remove anything already in the Google Sheet.</div></div>
+    <div class="muted small" style="text-align:center;margin:8px 0 20px">App version ${APP_VERSION}</div>`;
   const run = async (kind) => {
     const st = stamp();
     if (kind === 'issues') shareFile(new Blob([toCSV(checkRows(true))], { type: 'text/csv' }), `ROW_issues_${st}.csv`);
@@ -1054,6 +1077,20 @@ function dataView() {
     if (kind === 'secs') shareFile(new Blob([toCSV(sectionRows())], { type: 'text/csv' }), `ROW_sections_${st}.csv`);
     if (kind === 'backup') shareFile(new Blob([JSON.stringify(DB)], { type: 'application/json' }), `ROW_backup_${st}.json`);
     if (kind === 'zip') { toast('Building export…'); const z = await buildZip(); shareFile(z, `ROW_export_${st}.zip`); }
+  };
+  updateSyncBadge();
+  const setField = (k, el) => el.oninput = () => { DB.settings[k] = el.value.trim(); save(false); updateSyncBadge(); };
+  setField('syncUrl', $('#syncUrl')); setField('syncKey', $('#syncKey'));
+  $('#syncTest').onclick = async () => {
+    if (!syncOn()) { alert('Enter the web app URL and the access code first.'); return; }
+    try { const j = await syncPost({ action: 'ping' }); alert(`Connected to “${j.sheet}”.`); } catch (e) { alert('Could not connect: ' + e.message); }
+  };
+  $('#syncNow').onclick = async () => { const ok = await syncAll(true); if (ok) toast('Synced to the Google Sheet'); };
+  $('#syncShare').onclick = async () => {
+    if (!syncOn()) { alert('Set up sync on this phone first.'); return; }
+    const link = setupLink();
+    if (navigator.share) { try { await navigator.share({ title: 'ROW Field Evaluation setup', text: 'Tap this link on your phone to connect the ROW app to our Google Sheet:', url: link }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(link); alert('Setup link copied. Paste it into a text or email to the other inspectors.'); } catch (e) { prompt('Copy this setup link:', link); }
   };
   $$('[data-exp]').forEach(b => b.onclick = () => run(b.dataset.exp).catch(e => alert('Export failed: ' + e.message)));
   $('#imp').onchange = async e => {
@@ -1068,13 +1105,87 @@ function dataView() {
   $('#wipe').onclick = async () => {
     if (!confirm('Delete ALL sections, readings and photos on this phone? Export first! This cannot be undone.')) return;
     if (prompt('Type DELETE to confirm') !== 'DELETE') return;
-    DB = { sections: [], seq: 1, settings: DB.settings }; save(); await PH.clear().catch(() => {}); toast('All data deleted'); dataView();
+    DB = { sections: [], seq: 1, settings: DB.settings }; save(false); await PH.clear().catch(() => {}); toast('All data deleted'); dataView();
   };
 }
+
+/* =====================================================================
+   GOOGLE SHEETS SYNC
+   Each section is sent as a whole; the Sheet replaces that section's rows.
+   Photos go to a Drive folder first so the Sheet rows can link to them.
+   ===================================================================== */
+const SYNC = { busy: false, again: false, timer: null, err: '' };
+const syncOn = () => !!(DB.settings.syncUrl && DB.settings.syncKey);
+function sheetSafe(rows) { return rows.map(r => r.map(v => typeof v === 'string' && /^[=+@]/.test(v) ? "'" + v : v)); }
+async function syncPost(body) {
+  const res = await fetch(DB.settings.syncUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, key: DB.settings.syncKey }) });
+  let j; try { j = await res.json(); } catch (e) { throw new Error('The Sheet sent back an unexpected answer. Check the web app URL and that access is set to “Anyone”.'); }
+  if (!j.ok) throw new Error(j.error || 'Sync failed');
+  return j;
+}
+function blobToB64(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = () => rej(r.error); r.readAsDataURL(b); }); }
+function sectionPhotos(s) { const out = []; s.features.forEach(f => { (f.ph || []).forEach(p => out.push(p)); Object.values(f.checks).forEach(r => spots(r).forEach(sp => (sp.ph || []).forEach(p => out.push(p)))); }); return out; }
+const dirtySections = () => DB.sections.filter(s => !s.syncedAt || (s.updated || 0) > s.syncedAt);
+function pendingCount() { return dirtySections().length + (DB.pendingDeletes || []).length; }
+function scheduleSync(ms = 8000) { if (!syncOn()) return; clearTimeout(SYNC.timer); SYNC.timer = setTimeout(() => syncAll(false), ms); }
+async function syncAll(manual) {
+  if (!syncOn()) { if (manual) alert('Google Sheet sync is not set up on this phone yet. Add the web app URL and access code on the Export screen.'); return false; }
+  if (SYNC.busy) { SYNC.again = true; return false; }
+  if (!navigator.onLine) { SYNC.err = 'Offline — will sync when back online'; updateSyncBadge(); return false; }
+  SYNC.busy = true; SYNC.err = ''; updateSyncBadge();
+  let ok = true;
+  try {
+    for (const code of [...(DB.pendingDeletes || [])]) {
+      await syncPost({ action: 'deleteSection', code });
+      DB.pendingDeletes = DB.pendingDeletes.filter(c => c !== code); save(false);
+    }
+    for (const s of dirtySections()) {
+      const started = Date.now();
+      for (const p of sectionPhotos(s)) {
+        if (p.url) continue;
+        const b = await PH.get(p.id); if (!b) continue;
+        const j = await syncPost({ action: 'photo', name: p.name, id: p.id, data: await blobToB64(b) });
+        p.url = j.url; save(false);
+      }
+      await syncPost({ action: 'section', code: s.code, tabs: {
+        'Issues': sheetSafe(checkRows(true, [s])), 'All checks': sheetSafe(checkRows(false, [s])),
+        'Features': sheetSafe(featureRows([s])), 'Sections': sheetSafe(sectionRows([s])) } });
+      s.syncedAt = started; // anything changed during the upload has a later time, so it stays "waiting"
+      save(false);
+    }
+    DB.lastSync = Date.now(); save(false);
+  } catch (e) {
+    ok = false; SYNC.err = e.message || String(e);
+    if (manual) alert('Sync problem: ' + SYNC.err);
+    scheduleSync(60000); // try again in a minute
+  } finally {
+    SYNC.busy = false; updateSyncBadge();
+    if (SYNC.again) { SYNC.again = false; scheduleSync(1500); }
+  }
+  return ok;
+}
+function syncStatusText() {
+  if (!syncOn()) return { cls: 'warn', short: 'Sheet: not set up', long: 'Google Sheet sync is not set up on this phone.' };
+  if (SYNC.busy) return { cls: 'blue', short: '☁ Syncing…', long: 'Sending to the Google Sheet…' };
+  const n = pendingCount();
+  if (SYNC.err) return { cls: 'fail', short: `⚠ ${n} waiting`, long: `Not synced: ${SYNC.err}` };
+  if (n) return { cls: 'warn', short: `☁ ${n} waiting`, long: `${n} section${n === 1 ? '' : 's'} waiting to sync.` };
+  const t = DB.lastSync ? new Date(DB.lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+  return { cls: 'pass', short: '☁ Synced', long: `Everything is in the Google Sheet${t ? ` (last sync ${t})` : ''}.` };
+}
+function updateSyncBadge() {
+  const st = syncStatusText();
+  const b = $('#syncBadge'); if (b) { b.textContent = st.short; b.className = 'syncb ' + st.cls; }
+  const l = $('#syncLong'); if (l) { l.textContent = st.long; l.className = 'banner ' + ({ pass: 'good', fail: 'bad', warn: 'warn', blue: 'info' })[st.cls]; }
+}
+function setupLink() { return location.origin + location.pathname + '#/setup/' + encodeURIComponent(DB.settings.syncUrl) + '/' + encodeURIComponent(DB.settings.syncKey); }
+window.addEventListener('online', () => scheduleSync(1000));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pendingCount()) syncAll(false); });
 
 /* ---------- start ---------- */
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 route();
+if (syncOn() && pendingCount()) scheduleSync(2000);
 </script>
 </body>
 </html>
