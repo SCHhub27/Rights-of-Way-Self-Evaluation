@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d4e89">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ROW Eval">
+<title>Rights-of-Way Field Evaluation – City of Athens</title>
+<style>
+:root{
+  --blue:#1d4e89; --blue-l:#e8f0fa; --ink:#1b1f24; --mut:#5b6470; --line:#d5dae1;
+  --bg:#f3f5f8; --card:#fff; --pass:#16794a; --pass-l:#e3f4ea; --fail:#c42b2b; --fail-l:#fde8e8;
+  --na:#6b7280; --na-l:#eef0f3; --warn:#9a5b00; --warn-l:#fff4dc;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:17px;line-height:1.4;color:var(--ink);background:var(--bg);-webkit-text-size-adjust:100%;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header.top{position:sticky;top:0;z-index:20;background:var(--blue);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
+header.top .back{color:#fff;text-decoration:none;font-size:16px;padding:6px 10px 6px 0;white-space:nowrap}
+header.top h1{font-size:18px;margin:0;font-weight:650;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header.top .saved{font-size:12px;opacity:.8}
+main{max-width:720px;margin:0 auto;padding:12px}
+nav.bottom{position:fixed;bottom:0;left:0;right:0;z-index:20;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom a{flex:1;text-align:center;padding:10px 4px 12px;color:var(--mut);text-decoration:none;font-size:13px;font-weight:600}
+nav.bottom a .ic{display:block;font-size:20px;line-height:1.2}
+nav.bottom a.on{color:var(--blue)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 12px}
+.card h2{font-size:17px;margin:0 0 10px}
+.muted{color:var(--mut);font-size:15px}
+.small{font-size:14px}
+label.f{display:block;margin:0 0 12px;font-size:14px;font-weight:600;color:var(--mut)}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:17px;color:var(--ink);padding:10px 12px;border:1px solid #b9c1cc;border-radius:9px;background:#fff}
+label.f textarea{min-height:70px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-weight:650;font-size:16px;border:1px solid var(--blue);background:#fff;color:var(--blue);border-radius:10px;padding:11px 14px;cursor:pointer;text-decoration:none;min-height:46px}
+.btn.pri{background:var(--blue);color:#fff}
+.btn.big{width:100%;font-size:18px;padding:14px}
+.btn.danger{border-color:var(--fail);color:var(--fail)}
+.btn.full{width:100%}
+.btn:disabled{opacity:.5}
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.addbtn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:12px;border:1px solid var(--blue);border-radius:12px;background:var(--blue-l);color:var(--blue);font:inherit;font-weight:700;cursor:pointer;min-height:70px}
+.addbtn span{font-weight:500;font-size:13px;color:var(--mut)}
+.list a.item{display:block;text-decoration:none;color:inherit}
+.item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.item .t{font-weight:650}
+.item .m{font-size:14px;color:var(--mut);margin-top:2px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--na-l);color:var(--na)}
+.pill.pass{background:var(--pass-l);color:var(--pass)}
+.pill.fail{background:var(--fail-l);color:var(--fail)}
+.pill.warn{background:var(--warn-l);color:var(--warn)}
+.pill.blue{background:var(--blue-l);color:var(--blue)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{font:inherit;font-size:15px;font-weight:600;padding:8px 12px;border-radius:99px;border:1px solid #b9c1cc;background:#fff;color:var(--ink);cursor:pointer;min-height:40px}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.banner{border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:15px}
+.banner.warn{background:var(--warn-l);color:#5c3700;border:1px solid #f0d394}
+.banner.info{background:var(--blue-l);color:#123a68;border:1px solid #c4d6ee}
+.banner.bad{background:var(--fail-l);color:#7c1414;border:1px solid #f3baba}
+.banner.good{background:var(--pass-l);color:#0d4a2c;border:1px solid #a9dcbf}
+.progress{height:8px;background:var(--na-l);border-radius:99px;overflow:hidden;margin-top:8px}
+.progress i{display:block;height:100%;background:var(--blue)}
+/* Check cards */
+.chk{background:#fff;border:1px solid var(--line);border-left:6px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px}
+.chk.s-pass{border-left-color:var(--pass)}
+.chk.s-fail{border-left-color:var(--fail)}
+.chk.s-na{border-left-color:var(--na);opacity:.85}
+.chk-h{display:flex;align-items:center;gap:8px}
+.chk-h .num{flex:none;width:28px;height:28px;border-radius:99px;background:var(--blue-l);color:var(--blue);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+.chk-h .nm{flex:1;font-weight:700;font-size:17px}
+.reqbox{margin:10px 0 6px;padding:10px 12px;border-radius:10px;background:#f6f8fb;border:1px solid #e3e8ef}
+.reqbox .bdg{font-size:24px;font-weight:800;color:var(--blue);line-height:1.15;letter-spacing:-.2px}
+.reqbox .bdg small{font-size:15px;font-weight:600;color:var(--mut);letter-spacing:0}
+.reqbox .rtxt{font-size:14.5px;color:#39424d;margin-top:4px}
+.reqbox .ref{display:inline-block;font-size:12px;font-weight:700;color:var(--mut);background:#fff;border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-top:6px}
+details.how{margin:4px 0 8px}
+details.how summary{cursor:pointer;color:var(--blue);font-weight:600;font-size:15px;padding:4px 0}
+details.how div{font-size:15px;color:#39424d;padding:4px 0 2px}
+.inp{margin:8px 0}
+.inp .lb{font-size:14px;font-weight:600;color:var(--mut);margin-bottom:4px}
+.inrow{display:flex;align-items:center;gap:8px}
+.inrow input{width:140px;font:inherit;font-size:22px;font-weight:700;padding:8px 10px;border:1.5px solid #9aa5b3;border-radius:9px;text-align:right}
+.inrow input:focus,label.f input:focus,label.f select:focus,label.f textarea:focus{outline:3px solid #9cc0ec;border-color:var(--blue)}
+.inrow .u{font-size:18px;font-weight:700;color:var(--mut)}
+.inrow select{font:inherit;font-size:16px;padding:9px 10px;border:1.5px solid #9aa5b3;border-radius:9px;background:#fff;max-width:100%}
+.seg{display:inline-flex;border:1.5px solid #9aa5b3;border-radius:9px;overflow:hidden}
+.seg button{font:inherit;font-weight:700;font-size:16px;padding:9px 18px;border:0;background:#fff;color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1.5px solid #9aa5b3}
+.seg button.on{background:var(--blue);color:#fff}
+.res{margin:8px 0;padding:9px 11px;border-radius:9px;font-size:15.5px;font-weight:600;display:none}
+.res.show{display:block}
+.res.pass{background:var(--pass-l);color:#0d4a2c}
+.res.fail{background:var(--fail-l);color:#7c1414}
+.res.na{background:var(--na-l);color:#39424d}
+.res.info{background:var(--warn-l);color:#5c3700}
+.stbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+.stbtns button{font:inherit;font-weight:800;font-size:16px;padding:10px 4px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--mut);cursor:pointer;min-height:46px}
+.stbtns button.pass.on{background:var(--pass);border-color:var(--pass);color:#fff}
+.stbtns button.fail.on{background:var(--fail);border-color:var(--fail);color:#fff}
+.stbtns button.na.on{background:var(--na);border-color:var(--na);color:#fff}
+.mism{font-size:13.5px;color:var(--warn);font-weight:600;margin-top:6px;display:none}
+.mism.show{display:block}
+.extra{margin-top:10px;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.extra input.note{flex:1;min-width:180px;font:inherit;font-size:15px;padding:9px 10px;border:1px solid #b9c1cc;border-radius:9px}
+.photobtn{position:relative;overflow:hidden}
+.photobtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;width:100%}
+.thumb{position:relative;width:84px}
+.thumb img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+.thumb .pn{font-size:10.5px;color:var(--mut);word-break:break-all;line-height:1.2;margin-top:2px}
+.thumb button{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:99px;border:0;background:#333;color:#fff;font-size:14px;cursor:pointer}
+.filter{position:sticky;top:calc(52px + env(safe-area-inset-top));z-index:10;background:var(--bg);padding:6px 0 8px}
+.gpsline{font-size:15px;margin-top:6px}
+.ref-sec h3{margin:18px 0 6px;font-size:18px}
+table.t{width:100%;border-collapse:collapse;font-size:15px;background:#fff}
+table.t th,table.t td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+table.t th{background:#f6f8fb}
+.hide{display:none!important}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:99px;font-size:15px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+a{color:var(--blue)}
+</style>
+</head>
+<body>
+<header class="top" id="hdr"><h1>ROW Field Evaluation</h1></header>
+<main id="app"></main>
+<nav class="bottom" id="nav">
+  <a href="#/" data-nav="home"><span class="ic">▦</span>Sections</a>
+  <a href="#/ref" data-nav="ref"><span class="ic">📏</span>Requirements</a>
+  <a href="#/data" data-nav="data"><span class="ic">⇪</span>Export</a>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   City of Athens ADA Transition Plan
+   Rights-of-Way Field Evaluation – phone app
+   Requirements come from the City's "Rights-of-Way Field Evaluation
+   Checklist" (PROWAG 2023 + 2010 ADA Standards 307/308).
+   To change a requirement, edit the CHECKS list below.
+   ===================================================================== */
+
+const APP_TITLE = 'ROW Field Evaluation';
+const STORE_KEY = 'athensRowEval.v1';
+
+/* ---------- small helpers ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const r1 = x => Math.round(x * 10) / 10;
+function num(v) {
+  if (v === undefined || v === null || String(v).trim() === '') return null;
+  const s = String(v).trim().replace(',', '.');
+  // accept fractions like "3/8" or "1 1/4"
+  const m = s.match(/^(\d+)?\s*(\d+)\/(\d+)$/);
+  let x;
+  if (m) x = (m[1] ? +m[1] : 0) + (+m[2]) / (+m[3]);
+  else x = parseFloat(s);
+  return isNaN(x) ? null : Math.abs(x);
+}
+function frac(x) { // to nearest 1/8
+  const e = Math.round(x * 8), w = Math.floor(e / 8), r = e % 8;
+  if (!r) return String(w);
+  const g = r % 2 ? 1 : (r % 4 ? 2 : 4);
+  return (w ? w + ' ' : '') + (r / g) + '/' + (8 / g);
+}
+function fmt(v, u) {
+  if (v === null || v === undefined) return '';
+  if (u === '%') return r1(v) + '%';
+  if (u === 'in') {
+    if (v < 12 && Math.abs(v * 8 - Math.round(v * 8)) < 0.001 && v % 1) return frac(v) + ' in';
+    return r1(v) + ' in';
+  }
+  if (u === 'ft') return r1(v) + ' ft';
+  if (u === 's') return r1(v) + ' s';
+  return r1(v) + (u ? ' ' + u : '');
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2200); }
+
+/* ---------- judging readings ---------- */
+// One measured value against a limit
+function cmp(val, lim, kind, unit, label = '') {
+  if (val === null) return null;
+  const ok = kind === 'max' ? val <= lim + 1e-9 : val >= lim - 1e-9;
+  const diff = kind === 'max' ? val - lim : lim - val;
+  const text = ok
+    ? `${label}${fmt(val, unit)} ✓ meets ${fmt(lim, unit)} ${kind}`
+    : `${label}${fmt(val, unit)} ✗ ${fmt(diff, unit)} ${kind === 'max' ? 'over the' : 'short of the'} ${fmt(lim, unit)} ${kind}`;
+  return { ok, text, over: ok ? 0 : r1(diff), unit };
+}
+// Combine several comparisons. need = number of readings expected for a full answer
+function judge(parts, need) {
+  const p = parts.filter(Boolean);
+  if (!p.length) return null;
+  const text = p.map(x => x.text).join('\n');
+  const fails = p.filter(x => !x.ok);
+  if (fails.length) return { s: 'fail', text, over: fails[0].over, unit: fails[0].unit };
+  if (need && p.length < need) return { s: null, text: text + '\nEnter the remaining reading(s) to finish this check.' };
+  return { s: 'pass', text };
+}
+const info = text => ({ s: null, text, info: true });
+
+/* ---------- input builders ---------- */
+const S = (k, label) => ({ k, label, unit: '%', type: 'num' });            // slope %
+const IN = (k, label, chips) => ({ k, label, unit: 'in', type: 'num', chips });
+const FT = (k, label) => ({ k, label, unit: 'ft', type: 'num' });
+const SEC = (k, label) => ({ k, label, unit: 's', type: 'num' });
+const YN = (k, label) => ({ k, label, type: 'yn' });
+const CH = (k, label, opts) => ({ k, label, type: 'choice', opts });
+const FRAC_CHIPS = ['1/8', '1/4', '3/8', '1/2', '3/4', '1', '1 1/2', '2', '3', '4'];
+
+/* ---------- protruding object rule shared by sidewalks and bus shelters ---------- */
+function protrudeEval(v, maxP) {
+  const h = num(v.h), p = num(v.p);
+  if (h === null && p === null) return null;
+  if (h !== null && (h <= 27 || h > 80)) return { s: 'pass', text: `Leading edge at ${fmt(h, 'in')} is outside the 27–80 in zone, so the ${maxP} in limit does not apply.${h > 80 ? '' : ' (Cane-detectable.)'}` };
+  if (h === null) return info('Enter the height of the lowest edge.');
+  return judge([cmp(p, maxP, 'max', 'in', 'Sticks out ')], 1);
+}
+
+/* =====================================================================
+   FEATURE TYPES AND CHECKS  (from the City checklist)
+   ===================================================================== */
+const TYPES = {
+  ramp: {
+    label: 'Curb ramp', code: 'CR', icon: '◢',
+    blurb: 'One corner ramp or blended transition',
+    locLabel: 'Intersection', locPh: 'e.g. Court St & Washington St',
+    posLabel: 'Corner', pos: ['NE', 'NW', 'SE', 'SW', 'Midblock', 'Other'],
+    intro: 'A curb ramp or blended transition is needed wherever a sidewalk crosses a curb to reach a crosswalk. If a ramp is missing, mark check 1 Fail and the rest of the checks are skipped.',
+    opts: [{ k: 'rampType', label: 'Ramp type', choices: [['perp', 'Perpendicular'], ['par', 'Parallel'], ['blend', 'Blended transition'], ['combo', 'Combination (parallel + perpendicular)']], def: 'perp' }]
+  },
+  walk: {
+    label: 'Sidewalk segment', code: 'SW', icon: '▭',
+    blurb: 'Block between two intersections, incl. driveways',
+    locLabel: 'Segment (street, from – to)', locPh: 'e.g. Court St, Union to Washington',
+    posLabel: 'Side of street', pos: ['N side', 'S side', 'E side', 'W side'],
+    intro: 'Evaluate each sidewalk segment between two intersections, including every driveway it crosses. Record the narrowest width and steepest slope you find, and use the note box to say where it is.',
+    opts: []
+  },
+  cross: {
+    label: 'Crossing & signal', code: 'XW', icon: '▤',
+    blurb: 'One crosswalk and its signal equipment',
+    locLabel: 'Intersection or location', locPh: 'e.g. Court St & Union St',
+    posLabel: 'Crosswalk leg', pos: ['N leg', 'S leg', 'E leg', 'W leg', 'Midblock'],
+    intro: 'Evaluate each crosswalk once, and the signal equipment at each end of it. Existing signals without accessible features are recorded as barriers to prioritize; PROWAG applies when a signal is new or altered. If the two ends differ, record the worse reading and say which end in the note.',
+    opts: [
+      { k: 'control', label: 'Traffic control at this crosswalk', choices: [['', 'Choose…'], ['stop', 'Stop or yield sign'], ['signal', 'Traffic signal'], ['unc', 'Uncontrolled (no sign or signal)'], ['mid', 'Midblock crossing']], def: '' },
+      { k: 'pedsig', label: 'Pedestrian signal heads / pushbuttons?', choices: [['', 'Choose…'], ['yes', 'Yes'], ['no', 'No']], def: '' },
+      { k: 'median', label: 'Median or refuge island?', choices: [['no', 'No'], ['yes', 'Yes']], def: 'no' }
+    ]
+  },
+  bus: {
+    label: 'Bus stop', code: 'BS', icon: '🚏',
+    blurb: 'Boarding area, shelter and signs',
+    locLabel: 'Stop name or ID', locPh: 'e.g. Court St at Union St',
+    posLabel: 'Side / direction', pos: ['NB', 'SB', 'EB', 'WB', 'Other'],
+    intro: 'Evaluate City streets and sidewalks inside City limits, even where HAPCAP owns the sign or shelter.',
+    opts: [
+      { k: 'owner', label: 'Where is this stop?', choices: [['city', 'City street inside City limits'], ['state', 'State route inside City limits'], ['ou', 'Ohio University property'], ['outside', 'Outside City limits']], def: 'city' },
+      { k: 'shelter', label: 'Shelter at this stop?', choices: [['no', 'No'], ['yes', 'Yes']], def: 'no' }
+    ]
+  }
+};
+
+const OWNER_NOTE = {
+  state: { cls: 'warn', text: 'State route: confirm with Engineering and Public Works who maintains the sidewalk before evaluating.' },
+  ou: { cls: 'info', text: 'Ohio University property: list the stop and note OU as the owner. OU is responsible for the boarding area.' },
+  outside: { cls: 'bad', text: 'Outside City limits (The Plains, Chauncey, Albany, Nelsonville): do not evaluate or count this stop. Checks are hidden and the stop is left out of the issues export.' }
+};
+
+const CHECKS = {
+  ramp: [
+    { n: 1, name: 'Ramp present', badge: 'REQUIRED at every crossing', req: 'A curb ramp or blended transition at each crossing.', ref: '', how: 'Look at every crosswalk at the corner, marked or unmarked.', inputs: [] },
+    { n: 2, name: 'Running slope', badge: 'MAX 8.3%', sub: '1:12', req: '8.3% max. If a 1:12 slope would need a ramp longer than 15 ft, a 15 ft long ramp may be steeper.', ref: 'PROWAG R304.2.1',
+      how: 'Level on the main ramp surface in the direction of travel, not on the flares. Record the steepest reading.',
+      inputs: [S('v', 'Steepest running slope'), FT('len', 'Ramp length (only needed if 15 ft or longer)')],
+      ev: v => { const s = num(v.v), L = num(v.len); if (s === null) return null; if (L !== null && L >= 15 && s > 8.3) return { s: 'pass', text: `${fmt(s, '%')} is steeper than 8.3%, but the ramp is ${fmt(L, 'ft')} long, so the 15 ft exception applies.` }; return judge([cmp(s, 8.3, 'max', '%')], 1); } },
+    { n: 3, name: 'Cross slope', badge: 'MAX 2.1%', sub: '1:48', req: '2.1% max. At a crosswalk without stop or yield control it may equal the crosswalk’s cross slope.', ref: 'PROWAG R304.2.2',
+      how: 'Level across the ramp, perpendicular to travel. Record the steepest reading.',
+      inputs: [S('v', 'Steepest cross slope'), S('cw', 'Crosswalk cross slope (only at crossings with no stop/yield control)')],
+      ev: v => { const s = num(v.v), cw = num(v.cw); if (s === null) return null; const lim = cw !== null ? Math.max(2.1, cw) : 2.1; const r = judge([cmp(s, lim, 'max', '%')], 1); if (cw !== null && cw > 2.1) r.text += `\n(Limit raised to the crosswalk’s ${fmt(cw, '%')} cross slope.)`; return r; } },
+    { n: 4, name: 'Ramp width', badge: 'MIN 48 in', sub: 'not counting flares', req: '48 in minimum, not counting flares.', ref: 'PROWAG R304.5.1',
+      how: 'Tape across the ramp run at its narrowest point.', inputs: [IN('v', 'Narrowest width')], ev: v => judge([cmp(num(v.v), 48, 'min', 'in')], 1) },
+    { n: 5, name: 'Top landing (turning space)', badge: 'MIN 48 × 48 in · MAX 2.1%', req: '48 in × 48 in minimum, slope 2.1% maximum in both directions.', ref: 'PROWAG R304.2.5',
+      how: 'Tape the landing both ways; level it both ways and record the steepest.',
+      inputs: [IN('a', 'Landing length'), IN('b', 'Landing width'), S('s', 'Steepest landing slope')],
+      ev: v => judge([cmp(num(v.a), 48, 'min', 'in', 'Length '), cmp(num(v.b), 48, 'min', 'in', 'Width '), cmp(num(v.s), 2.1, 'max', '%', 'Slope ')], 3) },
+    { n: 6, name: 'Flares', badge: 'MAX 10%', sub: '1:10', req: '10% max, measured parallel to the curb.', ref: 'PROWAG R304.2.6',
+      how: 'Level on each flare, parallel to the curb line. Record the steeper flare.', inputs: [S('v', 'Steepest flare slope')], ev: v => judge([cmp(num(v.v), 10, 'max', '%')], 1) },
+    { n: 7, name: 'Grade breaks', badge: 'STRAIGHT ACROSS & FLUSH', req: 'Grade breaks perpendicular to the ramp run and flush; no grade breaks on the ramp or landing.', ref: 'PROWAG R304.2.3, R302.6.1',
+      how: 'Check that the top and bottom transitions run straight across, and that the ramp is one even slope.', inputs: [] },
+    { n: 8, name: 'Change of grade at bottom', badge: 'MAX 13.3% combined', sub: 'ramp + gutter', req: 'Ramp slope plus gutter counter-slope 13.3% max, OR a 24 in min transition strip at 2.1% max.', ref: 'PROWAG R304.5.2',
+      how: 'Measure the ramp slope and the gutter slope at the bottom; the app adds them.',
+      inputs: [S('r', 'Ramp slope (blank = use check 2)'), S('g', 'Gutter counter-slope'), YN('strip', 'Has a 24 in min transition strip at 2.1% max?')],
+      ev: (v, f) => { if (v.strip === 'yes') return { s: 'pass', text: 'Has a compliant 24 in transition strip.' };
+        let r = num(v.r), used = ''; if (r === null) { r = num(rec(f, 2).v.v); if (r !== null) used = ' (ramp slope from check 2)'; }
+        const g = num(v.g); if (g === null) return r === null ? null : info('Enter the gutter counter-slope.');
+        if (r === null) return info('Enter the ramp slope (or fill in check 2).');
+        const x = cmp(r + g, 13.3, 'max', '%', `${fmt(r, '%')} + ${fmt(g, '%')} = `); x.text += used; return judge([x], 1); } },
+    { n: 9, name: 'Clear area at bottom', badge: 'MIN 48 × 48 in · MAX 5%', req: '48 in × 48 in minimum beyond the bottom grade break, slope 5% max.', ref: 'PROWAG R304.2.4',
+      how: 'Tape and level the street area at the foot of the ramp.',
+      inputs: [IN('a', 'Length'), IN('b', 'Width'), S('s', 'Steepest slope')],
+      ev: v => judge([cmp(num(v.a), 48, 'min', 'in', 'Length '), cmp(num(v.b), 48, 'min', 'in', 'Width '), cmp(num(v.s), 5, 'max', '%', 'Slope ')], 3) },
+    { n: 10, name: 'Inside the crosswalk', badge: 'RAMP & LANDINGS INSIDE CROSSWALK', req: 'Ramp run and landings wholly within the crosswalk width.', ref: 'PROWAG R304.5.3',
+      how: 'Stand at the top and check the ramp points into the crosswalk and its bottom sits inside the markings.', inputs: [] },
+    { n: 11, name: 'Ramp surface', badge: 'FIRM · STABLE · NO LIPS', req: 'Stable, firm, slip resistant, with no changes in level.', ref: 'PROWAG R302.6, R304.5.4',
+      how: 'Look and feel for lips, cracks, or heaved joints on the ramp.', inputs: [] },
+    { n: 12, name: 'Detectable warning size', badge: 'MIN 24 in deep · FULL WIDTH', req: 'Truncated domes at least 24 in deep, across the full width of the ramp.', ref: 'PROWAG R305.1.4',
+      how: 'Tape the depth and width of the dome panel.',
+      inputs: [IN('d', 'Dome panel depth'), YN('w', 'Covers the full ramp width?')],
+      ev: v => { const parts = [cmp(num(v.d), 24, 'min', 'in', 'Depth ')]; if (v.w === 'yes') parts.push({ ok: true, text: 'Full width ✓' }); if (v.w === 'no') parts.push({ ok: false, text: 'Not full width ✗', over: null, unit: '' }); return judge(parts, 2); } },
+    { n: 13, name: 'Detectable warning contrast', badge: 'LIGHT-ON-DARK or DARK-ON-LIGHT', req: 'Contrasts visually with the surrounding surface.', ref: 'PROWAG R305.1.3',
+      how: 'Visual check; note faded or missing panels.', inputs: [] },
+    { n: 14, name: 'Detectable warning location', badge: 'BACK OF CURB (perpendicular) · ON LANDING (parallel)', req: 'At the back of curb on perpendicular ramps; on the landing on parallel ramps.', ref: 'PROWAG R305.2.1, R305.2.2',
+      how: 'Check where the panel sits relative to the curb.', inputs: [] },
+    { n: 15, name: 'Parallel ramp runs & bottom landing', badge: 'RUN MAX 8.3% · LANDING MIN 48 × 48 in, MAX 2.1%', req: 'Ramp runs 8.3% max; bottom landing 48 in × 48 in min with cross slope 2.1% max.', ref: 'PROWAG R304.3.1, R304.3.4',
+      how: 'Level each run and record the steeper one; tape and level the landing.', only: f => ['par', 'combo'].includes(f.opts.rampType),
+      inputs: [S('r', 'Steepest run slope'), IN('a', 'Landing length'), IN('b', 'Landing width'), S('s', 'Landing cross slope')],
+      ev: v => judge([cmp(num(v.r), 8.3, 'max', '%', 'Run '), cmp(num(v.a), 48, 'min', 'in', 'Landing length '), cmp(num(v.b), 48, 'min', 'in', 'Landing width '), cmp(num(v.s), 2.1, 'max', '%', 'Landing cross slope ')], 4) },
+    { n: 16, name: 'Blended transition slope', badge: 'MAX 5%', sub: '1:20', req: 'Running slope 5% max.', ref: 'PROWAG R304.4.1',
+      how: 'Level in the direction of travel.', only: f => f.opts.rampType === 'blend',
+      inputs: [S('v', 'Steepest running slope')], ev: v => judge([cmp(num(v.v), 5, 'max', '%')], 1) }
+  ],
+
+  walk: [
+    { n: 1, name: 'Clear width', badge: 'MIN 48 in', sub: 'not counting the curb', req: '48 in minimum, not counting the curb.', ref: 'PROWAG R302.2',
+      how: 'Tape at the narrowest point, from the edge of the walk to the nearest pole, sign, bench, or vegetation.', inputs: [IN('v', 'Narrowest clear width')], ev: v => judge([cmp(num(v.v), 48, 'min', 'in')], 1) },
+    { n: 2, name: 'Passing spaces', badge: 'If under 60 in wide: 60 × 60 in space EVERY 200 ft MAX', req: 'Where the walk is narrower than 60 in, a 60 in × 60 in passing space at least every 200 ft.', ref: 'PROWAG R302.3',
+      how: 'Note the distance between wide spots such as driveways or intersections.',
+      inputs: [FT('d', 'Longest distance between passing spaces')],
+      ev: (v, f) => { const w = num(rec(f, 1).v.v); if (w !== null && w >= 60) return { s: 'na', text: `Walk is ${fmt(w, 'in')} wide (60 in or more), so passing spaces are not required.` };
+        const r = judge([cmp(num(v.d), 200, 'max', 'ft', 'Gap between passing spaces ')], 1); if (r && w === null) r.text += '\n(Enter the width in check 1 — if it is 60 in or more this check does not apply.)'; return r; } },
+    { n: 3, name: 'Running slope', badge: 'MAX 5%', sub: 'or street grade, if the street is steeper', req: '5% (1:20) max, or no steeper than the adjacent street where the street is steeper than 5%.', ref: 'PROWAG R302.4.1',
+      how: 'Level along the walk; record the steepest reading and the street grade beside it.',
+      inputs: [S('v', 'Steepest walk slope'), S('st', 'Street grade beside it')],
+      ev: v => { const s = num(v.v), st = num(v.st); if (s === null) return null; if (s <= 5) return judge([cmp(s, 5, 'max', '%')], 1);
+        if (st === null) return info(`${fmt(s, '%')} is over 5%. Enter the street grade — the walk may follow a steeper street.`);
+        const lim = Math.max(5, st); const r = judge([cmp(s, lim, 'max', '%')], 1); if (st > 5) r.text += `\n(Limit is the street grade, ${fmt(st, '%')}.)`; return r; } },
+    { n: 4, name: 'Cross slope', badge: 'MAX 2.1%', sub: '1:48', req: '2.1% max.', ref: 'PROWAG R302.5.1',
+      how: 'Level across the walk at several points; record the steepest reading.', inputs: [S('v', 'Steepest cross slope')], ev: v => judge([cmp(num(v.v), 2.1, 'max', '%')], 1) },
+    { n: 5, name: 'Driveway crossings', badge: 'MIN 48 in path · MAX 2.1% cross slope', req: 'A 48 in minimum path across each driveway with cross slope 2.1% max.', ref: 'PROWAG R302.2, R302.5.1',
+      how: 'Tape the flattest 48 in path; level across it at its steepest point. Mark N/A if the segment has no driveways.',
+      inputs: [IN('w', 'Width of flattest path'), S('s', 'Steepest cross slope on that path')],
+      ev: v => judge([cmp(num(v.w), 48, 'min', 'in', 'Path '), cmp(num(v.s), 2.1, 'max', '%', 'Cross slope ')], 2) },
+    { n: 6, name: 'Changes in level', badge: '¼ in MAX vertical', sub: '¼–½ in beveled 1:2 · over ½ in ramped 1:12', req: 'Up to ¼ in may be vertical; ¼ in to ½ in must be beveled at 1:2 max; over ½ in (up to 6 in) must be sloped at 1:12 max.', ref: 'PROWAG R302.6.2',
+      how: 'Ruler at heaved joints, lifted slabs, and patches. Record the biggest one and where it is.',
+      inputs: [IN('h', 'Biggest change in level', FRAC_CHIPS), CH('e', 'Edge shape', [['vert', 'Vertical (straight up)'], ['bev', 'Beveled 1:2 or flatter'], ['ramp', 'Sloped 1:12 or flatter']])],
+      ev: v => { const h = num(v.h), e = v.e || 'vert'; if (h === null) return null;
+        if (h <= 0.25) return { s: 'pass', text: `${fmt(h, 'in')} ✓ within ¼ in` };
+        if (h > 6) return { s: 'fail', text: `${fmt(h, 'in')} ✗ over 6 in — needs a ramp`, over: r1(h - 0.25), unit: 'in' };
+        if (h <= 0.5) return e === 'vert' ? { s: 'fail', text: `${fmt(h, 'in')} vertical ✗ ${fmt(h - 0.25, 'in')} over the ¼ in max (bevel needed)`, over: r1(h - 0.25), unit: 'in' } : { s: 'pass', text: `${fmt(h, 'in')} with ${e === 'bev' ? 'bevel' : 'slope'} ✓` };
+        if (e === 'ramp') return { s: 'pass', text: `${fmt(h, 'in')} sloped at 1:12 ✓` };
+        const lim = e === 'bev' ? 0.5 : 0.25; return { s: 'fail', text: `${fmt(h, 'in')} ${e === 'bev' ? 'beveled' : 'vertical'} ✗ ${fmt(h - lim, 'in')} over the ${fmt(lim, 'in')} max — over ½ in needs a 1:12 slope`, over: r1(h - lim), unit: 'in' }; } },
+    { n: 7, name: 'Openings and gaps', badge: 'UNDER ½ in', sub: 'long openings run across travel', req: 'No gap that passes a ½ in sphere; long openings run perpendicular to the direction of travel.', ref: 'PROWAG R302.6.3',
+      how: 'Ruler across cracks, joints, and grates at the widest point.',
+      inputs: [IN('g', 'Widest gap', FRAC_CHIPS), CH('o', 'Long openings (grates, slots) run…', [['', 'No long openings'], ['across', 'Across the direction of travel'], ['along', 'Along the direction of travel']])],
+      ev: v => { const g = num(v.g); const parts = []; if (g !== null) parts.push(g < 0.5 ? { ok: true, text: `${fmt(g, 'in')} ✓ under ½ in` } : { ok: false, text: `${fmt(g, 'in')} ✗ a ½ in ball would pass (${fmt(g - 0.5 + 0.125, 'in')} over)`, over: r1(g - 0.5 + 0.125), unit: 'in' });
+        if (v.o === 'along') parts.push({ ok: false, text: 'Long opening runs along travel ✗', over: null, unit: '' }); if (v.o === 'across') parts.push({ ok: true, text: 'Long opening runs across travel ✓' });
+        return judge(parts, 1); } },
+    { n: 8, name: 'Surface', badge: 'FIRM · STABLE · SLIP RESISTANT', req: 'Stable, firm, and slip resistant.', ref: 'PROWAG R302.6',
+      how: 'Note loose gravel, broken pavement, mud, or brick in poor repair.', inputs: [] },
+    { n: 9, name: 'Protruding objects', badge: 'MAX 4 in sticking out', sub: 'if the edge is 27–80 in high', req: 'Objects with a leading edge between 27 in and 80 in high protrude 4 in max into the path.', ref: '2010 ADA 307.2',
+      how: 'Measure the height of the lowest edge and how far it sticks out.', inputs: [IN('h', 'Height of lowest edge'), IN('p', 'How far it sticks out')], ev: v => protrudeEval(v, 4) },
+    { n: 10, name: 'Post-mounted objects', badge: 'MAX 12 in overhang', sub: 'if 27–80 in high', req: 'Signs on posts overhang the path 12 in max when between 27 in and 80 in high.', ref: '2010 ADA 307.3',
+      how: 'Measure the overhang from the post.', inputs: [IN('h', 'Height of lowest edge'), IN('p', 'Overhang from post')], ev: v => protrudeEval(v, 12) },
+    { n: 11, name: 'Headroom', badge: 'MIN 80 in clear height', sub: '6 ft 8 in', req: '80 in minimum clear height over the path.', ref: '2010 ADA 307.4',
+      how: 'Tape from the walk up to the lowest branch, awning, or sign.', inputs: [IN('v', 'Lowest clear height')], ev: v => judge([cmp(num(v.v), 80, 'min', 'in')], 1) }
+  ],
+
+  cross: [
+    { n: 1, name: 'Crosswalk running slope', badge: 'MAX 5%', sub: '1:20', req: '5% (1:20) max.', ref: 'PROWAG R302.4.3',
+      how: 'Level along the crosswalk path — only when traffic allows.', inputs: [S('v', 'Steepest running slope')], ev: v => judge([cmp(num(v.v), 5, 'max', '%')], 1) },
+    { n: 2, name: 'Crosswalk cross slope', badge: f => ({ stop: 'MAX 2.1% (stop/yield)', signal: 'MAX 5% (signal)', unc: 'MAX 5% (uncontrolled)', mid: 'NO STEEPER THAN STREET GRADE (midblock)' })[f.opts.control] || 'Pick the traffic control above',
+      req: '2.1% max at stop or yield control; 5% max at signals or uncontrolled approaches; no steeper than the street grade at midblock crossings.', ref: 'PROWAG R302.5.2.1–R302.5.2.4',
+      how: 'Level across the crosswalk; set the traffic control type at the top of this page.',
+      inputs: [S('v', 'Steepest cross slope'), S('st', 'Street grade (midblock crossings only)')],
+      ev: (v, f) => { const s = num(v.v); if (s === null) return null; const c = f.opts.control;
+        if (!c) return info('Choose the traffic control type at the top of this page to judge this reading.');
+        if (c === 'mid') { const st = num(v.st); if (st === null) return info('Enter the street grade for a midblock crossing.'); return judge([cmp(s, st, 'max', '%')], 1); }
+        return judge([cmp(s, c === 'stop' ? 2.1 : 5, 'max', '%')], 1); } },
+    { n: 3, name: 'Median or refuge island', badge: 'MIN 60 in', sub: 'or the crosswalk width, if wider', req: 'Path through the median 60 in wide min, or as wide as the crosswalk if the crosswalk is wider.', ref: 'PROWAG R302.2.1',
+      how: 'Tape the cut-through or ramp width, and the crosswalk width.', only: f => f.opts.median === 'yes',
+      inputs: [IN('w', 'Cut-through width'), IN('cw', 'Crosswalk width (optional)')],
+      ev: v => { const cw = num(v.cw); const lim = cw !== null ? Math.max(60, cw) : 60; return judge([cmp(num(v.w), lim, 'min', 'in')], 1); } },
+    { n: 4, name: 'Accessible pedestrian signal', badge: 'AUDIBLE + VIBRATING WALK', req: 'Audible and vibrotactile walk indication during the walk interval.', ref: 'PROWAG R308.2',
+      how: 'Press the button; listen and feel for the walk indication.', only: f => f.opts.pedsig === 'yes', inputs: [] },
+    { n: 5, name: 'Walk interval', badge: 'MIN 7 seconds', req: 'WALK shows for at least 7 seconds.', ref: 'PROWAG R306.2',
+      how: 'Stopwatch from the start of WALK to the start of flashing DON’T WALK.', only: f => f.opts.pedsig === 'yes',
+      inputs: [SEC('v', 'WALK time')], ev: v => judge([cmp(num(v.v), 7, 'min', 's')], 1) },
+    { n: 6, name: 'Clearance time', badge: 'MIN = distance ÷ 3.5 ft/s', sub: 'flashing DON’T WALK', req: 'Flashing DON’T WALK long enough to cross at 3.5 ft per second (rounded up).', ref: 'PROWAG R306.2',
+      how: 'Get the curb-to-curb distance by tape or GIS; stopwatch the flashing DON’T WALK only. The app works out the minimum.', only: f => f.opts.pedsig === 'yes',
+      inputs: [FT('d', 'Curb-to-curb distance'), SEC('t', 'Flashing DON’T WALK time')],
+      ev: v => { const d = num(v.d), t = num(v.t); if (d === null) return t === null ? null : info('Enter the crossing distance.');
+        const need = Math.ceil(d / 3.5 - 1e-9); if (t === null) return info(`A ${fmt(d, 'ft')} crossing needs at least ${need} s of flashing DON’T WALK (${need + 7} s WALK + flashing total). Enter the timed value.`);
+        const r = judge([cmp(t, need, 'min', 's', 'Flashing DON’T WALK ')], 1); r.text += `\n(${fmt(d, 'ft')} ÷ 3.5 ft/s → ${need} s required)`; return r; } },
+    { n: 7, name: 'Pushbutton location', badge: '1.5 ft to 10 ft from curb', req: 'Pushbutton 1.5 ft to 10 ft from the edge of the curb or pavement.', ref: 'PROWAG R307.4',
+      how: 'Tape from the curb face to the button.', only: f => f.opts.pedsig === 'yes', inputs: [FT('v', 'Distance from curb face')],
+      ev: v => { const d = num(v.v); if (d === null) return null; if (d < 1.5) return judge([cmp(d, 1.5, 'min', 'ft')], 1); return judge([cmp(d, 10, 'max', 'ft')], 1); } },
+    { n: 8, name: 'Pushbutton orientation', badge: 'FACE PARALLEL TO CROSSWALK', req: 'Face of the button parallel to the crosswalk it serves.', ref: 'PROWAG R307.5', how: 'Visual check.', only: f => f.opts.pedsig === 'yes', inputs: [] },
+    { n: 9, name: 'Tactile arrow', badge: 'RAISED, HIGH-CONTRAST ARROW', req: 'Raised arrow with high visual contrast pointing along the crosswalk.', ref: 'PROWAG R307.9', how: 'Visual and touch check.', only: f => f.opts.pedsig === 'yes', inputs: [] },
+    { n: 10, name: 'Pushbutton reach', badge: 'MAX 48 in high', req: 'Button 48 in max above the ground, reachable from a level clear space beside the path.', ref: '2010 ADA 308',
+      how: 'Tape from the ground to the button center. Note in the note box if there is no level clear space beside it.', only: f => f.opts.pedsig === 'yes',
+      inputs: [IN('v', 'Height to button center')], ev: v => judge([cmp(num(v.v), 48, 'max', 'in')], 1) }
+  ],
+
+  bus: [
+    { n: 1, name: 'Boarding area present', badge: 'PAVED PAD AT FRONT DOOR', req: 'A boarding and alighting area at each accessible bus door position.', ref: 'PROWAG R309.1.1',
+      how: 'Find where the bus’s front door stops and check for a paved pad there.', inputs: [] },
+    { n: 2, name: 'Boarding area length', badge: 'MIN 96 in', sub: '8 ft, back from the curb', req: '96 in min, perpendicular to the curb or street edge.', ref: 'PROWAG R309.1.1.1',
+      how: 'Tape from the curb face straight back.', inputs: [IN('v', 'Length from curb')], ev: v => judge([cmp(num(v.v), 96, 'min', 'in')], 1) },
+    { n: 3, name: 'Boarding area width', badge: 'MIN 60 in', sub: '5 ft, along the curb', req: '60 in min, parallel to the street.', ref: 'PROWAG R309.1.1.1',
+      how: 'Tape along the curb at the door position.', inputs: [IN('v', 'Width along curb')], ev: v => judge([cmp(num(v.v), 60, 'min', 'in')], 1) },
+    { n: 4, name: 'Slope parallel to street', badge: 'SAME AS STREET GRADE', req: 'Slope parallel to the street the same as the street grade.', ref: 'PROWAG R309.1.1.2',
+      how: 'Level along the pad and along the street beside it; record both. You decide Pass/Fail.',
+      inputs: [S('p', 'Pad slope (along street)'), S('st', 'Street grade')],
+      ev: v => { const p = num(v.p), st = num(v.st); if (p === null || st === null) return null; return info(`Pad ${fmt(p, '%')} vs street ${fmt(st, '%')} — difference ${fmt(Math.abs(p - st), '%')}. Mark Pass if the pad follows the street grade.`); } },
+    { n: 5, name: 'Slope perpendicular to street', badge: 'MAX 2.1%', sub: '1:48', req: '2.1% (1:48) max.', ref: 'PROWAG R309.1.1.2',
+      how: 'Level across the pad, perpendicular to the curb. Record the steepest reading.', inputs: [S('v', 'Steepest slope')], ev: v => judge([cmp(num(v.v), 2.1, 'max', '%')], 1) },
+    { n: 6, name: 'Boarding area surface', badge: 'FIRM · STABLE · NO LIPS', req: 'Stable, firm, and slip resistant, with no changes in level.', ref: 'PROWAG R309.1.3.1, R302.6',
+      how: 'Look for grass, gravel, broken pavement, lips, or heaved joints.', inputs: [] },
+    { n: 7, name: 'Boarding area clear', badge: 'NOTHING IN THE 96 × 60 in AREA', req: 'Nothing inside the 96 in × 60 in area, such as poles, benches, trash cans, or bollards.', ref: 'PROWAG R309.1.1.1',
+      how: 'Tape out the area and note anything inside it.', inputs: [] },
+    { n: 8, name: 'Connection to sidewalk', badge: 'ACCESSIBLE ROUTE TO SIDEWALK', req: 'Connected to the sidewalk or pedestrian path by a pedestrian access route.', ref: 'PROWAG R309.1.3.2',
+      how: 'Check that a route meeting the Sidewalks requirements reaches the pad; a missing link is a failure.', inputs: [] },
+    { n: 9, name: 'Shelter connection', badge: 'ACCESSIBLE ROUTE INTO SHELTER', req: 'Shelter connected to the boarding area by a pedestrian access route.', ref: 'PROWAG R309.2.1',
+      how: 'Check the route from the boarding area into the shelter.', only: f => f.opts.shelter === 'yes', inputs: [] },
+    { n: 10, name: 'Shelter clear space', badge: 'MIN 30 × 48 in inside', req: '30 in × 48 in min, entirely inside the shelter. If there is a seat, the space is at one end of it or clear of the 18 in in front of it.', ref: 'PROWAG R309.2.2, R404',
+      how: 'Tape the open floor area inside the shelter.', only: f => f.opts.shelter === 'yes',
+      inputs: [IN('a', 'Clear space – short side'), IN('b', 'Clear space – long side')],
+      ev: v => { const a = num(v.a), b = num(v.b); if (a === null || b === null) return a === null && b === null ? null : info('Enter both sides.'); const lo = Math.min(a, b), hi = Math.max(a, b); return judge([cmp(lo, 30, 'min', 'in', 'Short side '), cmp(hi, 48, 'min', 'in', 'Long side ')], 2); } },
+    { n: 11, name: 'Shelter protruding objects', badge: 'MAX 4 in sticking out', sub: 'if the edge is 27–80 in high', req: 'Objects with a leading edge between 27 in and 80 in high protrude 4 in max.', ref: 'PROWAG R309.2.4, R402',
+      how: 'Measure the height and projection of ledges, map cases, and signs.', only: f => f.opts.shelter === 'yes',
+      inputs: [IN('h', 'Height of lowest edge'), IN('p', 'How far it sticks out')], ev: v => protrudeEval(v, 4) },
+    { n: 12, name: 'Operable parts', badge: 'MAX 48 in high', req: 'Fare machines and other buttons or controls within reach, 48 in max above the ground.', ref: 'PROWAG R210.2, R210.3, R403',
+      how: 'Tape from the ground to the highest operable part. Mark N/A if there are none.', inputs: [IN('v', 'Height of highest operable part')], ev: v => judge([cmp(num(v.v), 48, 'max', 'in')], 1) },
+    { n: 13, name: 'Transit signs', badge: 'NON-GLARE · HIGH CONTRAST', req: 'Stop signs meet R410 for visual characters, such as non-glare finish and contrast. Schedules, timetables, and maps are exempt.', ref: 'PROWAG R410, R208',
+      how: 'Visual check of the stop sign.', inputs: [] }
+  ]
+};
+
+/* =====================================================================
+   DATA (saved on this phone)
+   ===================================================================== */
+let DB = loadDB();
+function loadDB() {
+  try { const d = JSON.parse(localStorage.getItem(STORE_KEY)); if (d && d.sections) return d; } catch (e) {}
+  return { sections: [], seq: 1, settings: { evaluator: '', tag: '' } };
+}
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); }
+  catch (e) { alert('Could not save — phone storage may be full. Export your data now.'); }
+}
+const getSec = id => DB.sections.find(s => s.id === id);
+const getFeat = (s, id) => s && s.features.find(f => f.id === id);
+function rec(f, n) { if (!f.checks[n]) f.checks[n] = { v: {}, s: '', man: false, note: '', ph: [] }; return f.checks[n]; }
+function badgeOf(c, f) { return typeof c.badge === 'function' ? c.badge(f) : c.badge; }
+function visible(type, c, f) {
+  if (c.only && !c.only(f)) return false;
+  if (type === 'ramp' && c.n !== 1 && rec(f, 1).s === 'fail') return false;
+  if (type === 'bus' && f.opts.owner === 'outside') return false;
+  return true;
+}
+function visibleChecks(f) { return CHECKS[f.type].filter(c => visible(f.type, c, f)); }
+function evalCheck(c, f) { if (!c.ev) return null; try { return c.ev(rec(f, c.n).v, f); } catch (e) { console.error(e); return null; } }
+function featStats(f) {
+  const vc = visibleChecks(f); let done = 0, fails = 0;
+  vc.forEach(c => { const s = rec(f, c.n).s; if (s) done++; if (s === 'fail') fails++; });
+  return { total: vc.length, done, fails, excluded: f.type === 'bus' && f.opts.owner === 'outside' };
+}
+function secStats(s) {
+  let total = 0, done = 0, fails = 0;
+  s.features.forEach(f => { const st = featStats(f); total += st.total; done += st.done; fails += st.fails; });
+  return { total, done, fails, feats: s.features.length };
+}
+function featTitle(f) { return [f.loc, f.pos].filter(Boolean).join(' – ') || '(location not entered)'; }
+function initialsOf(name) { return (name || '').split(/[\s,&]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join(''); }
+
+/* ---------- photo storage (IndexedDB) ---------- */
+const PH = (() => {
+  let dbp;
+  const open = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('athensRowEvalPhotos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('p', mode); const q = fn(t.objectStore('p')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); };
+  return { put: (k, v) => tx('readwrite', s => s.put(v, k)), get: k => tx('readonly', s => s.get(k)), del: k => tx('readwrite', s => s.delete(k)), clear: () => tx('readwrite', s => s.clear()) };
+})();
+function resizePhoto(file, max = 1600) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)); const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); c.toBlob(b => b ? res(b) : rej(new Error('photo')), 'image/jpeg', 0.82); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Could not read photo')); };
+    img.src = url;
+  });
+}
+const thumbURLs = {};
+async function thumbURL(id) { if (thumbURLs[id]) return thumbURLs[id]; const b = await PH.get(id); if (!b) return ''; return (thumbURLs[id] = URL.createObjectURL(b)); }
+
+/* =====================================================================
+   VIEWS
+   ===================================================================== */
+const app = $('#app');
+function setHeader(title, backHref, backLabel) {
+  $('#hdr').innerHTML = (backHref ? `<a class="back" href="${backHref}">‹ ${esc(backLabel || 'Back')}</a>` : '') + `<h1>${esc(title)}</h1>`;
+}
+function setNav(which) { $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.nav === which)); }
+
+function route() {
+  const p = (location.hash.replace(/^#\/?/, '') || '').split('/').filter(Boolean);
+  if (!p.length) homeView();
+  else if (p[0] === 's' && getSec(p[1])) sectionView(getSec(p[1]));
+  else if (p[0] === 'f' && getFeat(getSec(p[1]), p[2])) featureView(getSec(p[1]), getFeat(getSec(p[1]), p[2]));
+  else if (p[0] === 'ref') refView();
+  else if (p[0] === 'data') dataView();
+  else { location.hash = '#/'; return; }
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+
+/* ---------- Home ---------- */
+function homeView() {
+  setHeader(APP_TITLE); setNav('home');
+  const secs = DB.sections.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  app.innerHTML = `
+    <div class="banner info"><b>City of Athens ADA Transition Plan</b><br>Use one section per street or segment. Data is saved on this phone — <a href="#/data">export</a> at the end of each day.</div>
+    <div class="card">
+      <h2>Evaluator</h2>
+      <div class="row2">
+        <label class="f">Name(s)<input id="setEval" value="${esc(DB.settings.evaluator)}" placeholder="Your name"></label>
+        <label class="f">Initials / phone tag<input id="setTag" value="${esc(DB.settings.tag)}" placeholder="e.g. JD" maxlength="5"></label>
+      </div>
+      <div class="muted small">The tag goes in section and photo names so data from different phones doesn’t mix up.</div>
+    </div>
+    <button class="btn pri big" id="newSec">＋ Start a new section</button>
+    <h2 style="margin:20px 2px 10px;font-size:17px">Sections on this phone (${secs.length})</h2>
+    <div class="list">${secs.length ? secs.map(secItem).join('') : '<div class="muted">No sections yet. Tap “Start a new section” when you get to your first street.</div>'}</div>`;
+  $('#setEval').oninput = e => { DB.settings.evaluator = e.target.value; if (!DB.settings.tag) { /* leave blank until user sets */ } save(); };
+  $('#setTag').oninput = e => { DB.settings.tag = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); e.target.value = DB.settings.tag; save(); };
+  $('#newSec').onclick = () => {
+    const tag = DB.settings.tag || initialsOf(DB.settings.evaluator) || 'X';
+    const s = { id: uid(), code: `${tag}-${String(DB.seq++).padStart(3, '0')}`, date: today(), evaluators: DB.settings.evaluator, street: '', from: '', to: '', notes: '', complete: false, features: [], fseq: 1, created: Date.now(), updated: Date.now() };
+    DB.sections.push(s); save(); location.hash = `#/s/${s.id}`;
+  };
+}
+function secItem(s) {
+  const st = secStats(s);
+  const name = s.street ? `${s.street}${s.from || s.to ? `, ${s.from || '?'} to ${s.to || '?'}` : ''}` : '(street not entered)';
+  let pills = `<span class="pill blue">${st.feats} feature${st.feats === 1 ? '' : 's'}</span>`;
+  if (st.fails) pills += `<span class="pill fail">${st.fails} issue${st.fails === 1 ? '' : 's'}</span>`;
+  else if (st.feats && st.done === st.total) pills += `<span class="pill pass">No issues found</span>`;
+  if (st.total && st.done < st.total) pills += `<span class="pill warn">${st.total - st.done} checks left</span>`;
+  if (s.complete) pills += `<span class="pill pass">✓ Complete</span>`;
+  return `<a class="item" href="#/s/${s.id}"><div class="t">${esc(name)}</div><div class="m">Section ${esc(s.code)} · ${esc(s.date)}${s.evaluators ? ' · ' + esc(s.evaluators) : ''}</div><div class="pills">${pills}</div></a>`;
+}
+
+/* ---------- Section ---------- */
+function sectionView(s) {
+  setHeader(`Section ${s.code}`, '#/', 'Sections'); setNav('home');
+  const st = secStats(s);
+  const order = ['ramp', 'walk', 'cross', 'bus'];
+  const feats = s.features.slice().sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type) || a.no - b.no);
+  let status = '';
+  if (!st.feats) status = `<div class="banner info">Add each curb ramp, sidewalk segment, crossing and bus stop you check in this section.</div>`;
+  else if (st.fails) status = `<div class="banner bad"><b>${st.fails} issue${st.fails === 1 ? '' : 's'}</b> recorded in this section.</div>`;
+  else if (st.done === st.total) status = `<div class="banner good"><b>No issues found</b> — every check in this section passed or was N/A.</div>`;
+  app.innerHTML = `
+    ${status}
+    <div class="card">
+      <h2>Location record</h2>
+      <label class="f">Street<input data-sf="street" value="${esc(s.street)}" placeholder="e.g. Court St" autocomplete="off"></label>
+      <div class="row2">
+        <label class="f">From<input data-sf="from" value="${esc(s.from)}" placeholder="Start" autocomplete="off"></label>
+        <label class="f">To<input data-sf="to" value="${esc(s.to)}" placeholder="End" autocomplete="off"></label>
+      </div>
+      <div class="row2">
+        <label class="f">Date<input type="date" data-sf="date" value="${esc(s.date)}"></label>
+        <label class="f">Evaluator(s)<input data-sf="evaluators" value="${esc(s.evaluators)}"></label>
+      </div>
+      <label class="f">Notes<textarea data-sf="notes" placeholder="Weather, anything unusual…">${esc(s.notes)}</textarea></label>
+    </div>
+    <h2 style="margin:16px 2px 10px;font-size:17px">Add what you’re checking</h2>
+    <div class="grid4">${order.map(t => `<button class="addbtn" data-add="${t}">${TYPES[t].icon} ${TYPES[t].label}<span>${TYPES[t].blurb}</span></button>`).join('')}</div>
+    <h2 style="margin:20px 2px 10px;font-size:17px">Checked in this section (${st.feats})</h2>
+    <div class="list">${feats.length ? feats.map(f => featItem(s, f)).join('') : '<div class="muted">Nothing added yet.</div>'}</div>
+    <div class="card" style="margin-top:16px">
+      <label style="display:flex;gap:10px;align-items:center;font-weight:650"><input type="checkbox" id="secDone" ${s.complete ? 'checked' : ''} style="width:24px;height:24px"> Section is complete</label>
+      <div class="muted small" style="margin-top:6px">Tick this when you’ve walked the whole section. A complete section with no issues exports as “No issues found”.</div>
+    </div>
+    <button class="btn danger full" id="delSec">Delete this section</button>`;
+  $$('[data-sf]').forEach(el => el.oninput = () => { s[el.dataset.sf] = el.value; s.updated = Date.now(); save(); });
+  $$('[data-add]').forEach(b => b.onclick = () => { const f = newFeature(s, b.dataset.add); location.hash = `#/f/${s.id}/${f.id}`; });
+  $('#secDone').onchange = e => { s.complete = e.target.checked; s.updated = Date.now(); save(); toast(s.complete ? 'Marked complete' : 'Marked not complete'); };
+  $('#delSec').onclick = async () => {
+    if (!confirm(`Delete section ${s.code} and everything in it? This cannot be undone.`)) return;
+    for (const f of s.features) for (const id of allPhotoIds(f)) await PH.del(id).catch(() => {});
+    DB.sections = DB.sections.filter(x => x !== s); save(); location.hash = '#/';
+  };
+}
+function featItem(s, f) {
+  const st = featStats(f), T = TYPES[f.type];
+  let pills = `<span class="pill blue">${T.label}</span>`;
+  if (st.excluded) pills += `<span class="pill">Outside City – not counted</span>`;
+  else {
+    if (st.fails) pills += `<span class="pill fail">${st.fails} issue${st.fails === 1 ? '' : 's'}</span>`;
+    pills += st.done === st.total ? `<span class="pill pass">${st.fails ? 'All checked' : 'All passed / N/A'}</span>` : `<span class="pill warn">${st.done}/${st.total} checked</span>`;
+  }
+  return `<a class="item" href="#/f/${s.id}/${f.id}"><div class="t">${T.icon} ${esc(featTitle(f))}</div><div class="m">${esc(f.code)}${f.lat ? ` · GPS ±${Math.round(f.acc * 3.28)} ft` : ''}</div><div class="pills">${pills}</div></a>`;
+}
+function newFeature(s, type, copyFrom) {
+  const T = TYPES[type]; const opts = {}; T.opts.forEach(o => opts[o.k] = o.def);
+  const last = copyFrom || s.features.filter(f => f.type === type).slice(-1)[0];
+  let loc = '';
+  if (copyFrom) loc = copyFrom.loc;
+  else if (type === 'walk') loc = s.street ? `${s.street}${s.from || s.to ? `, ${s.from} to ${s.to}` : ''}` : '';
+  else if (last) loc = last.loc;
+  const f = { id: uid(), type, no: s.fseq++, code: '', loc, pos: '', lat: null, lon: null, acc: null, opts, checks: {}, notes: '', ph: [], created: Date.now() };
+  f.code = `${s.code}-${T.code}${f.no}`;
+  s.features.push(f); s.updated = Date.now(); save(); return f;
+}
+function allPhotoIds(f) { const ids = (f.ph || []).map(p => p.id); Object.values(f.checks).forEach(r => (r.ph || []).forEach(p => ids.push(p.id))); return ids; }
+
+/* ---------- Feature (the checklist) ---------- */
+let FILTER = 'all';
+function featureView(s, f) {
+  const T = TYPES[f.type];
+  setHeader(`${T.label} ${f.code.split('-').pop()}`, `#/s/${s.id}`, s.code); setNav('home');
+  const locs = Array.from(new Set(DB.sections.flatMap(x => x.features.map(y => y.loc)).filter(Boolean)));
+  app.innerHTML = `<div id="fv">
+    <div class="card">
+      <label class="f">${esc(T.locLabel)}<input id="fLoc" list="locList" value="${esc(f.loc)}" placeholder="${esc(T.locPh)}" autocomplete="off"></label>
+      <datalist id="locList">${locs.map(l => `<option value="${esc(l)}">`).join('')}</datalist>
+      <div class="f" style="font-size:14px;font-weight:600;color:var(--mut)">${esc(T.posLabel)}</div>
+      <div class="chips" id="fPos">${T.pos.map(p => `<button class="chip ${f.pos === p ? 'on' : ''}" data-pos="${esc(p)}">${esc(p)}</button>`).join('')}</div>
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button class="btn" id="gpsBtn">📍 ${f.lat ? 'Update GPS' : 'Get GPS location'}</button>
+        <label class="btn photobtn">📷 Photo<input type="file" accept="image/*" capture="environment" data-photo="feat"></label>
+      </div>
+      <div class="gpsline" id="gpsLine">${gpsText(f)}</div>
+      <div class="thumbs" id="th-feat"></div>
+      ${T.opts.map(o => `<label class="f" style="margin-top:12px">${esc(o.label)}<select data-opt="${o.k}">${o.choices.map(([v, l]) => `<option value="${v}" ${f.opts[o.k] === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`).join('')}
+      <div id="ownerNote"></div>
+    </div>
+    <div class="banner info">${esc(T.intro)}</div>
+    <div class="filter"><div class="chips" id="filt">
+      <button class="chip" data-filt="all">All checks</button><button class="chip" data-filt="todo">Not done</button><button class="chip" data-filt="fail">Issues</button>
+      <span class="muted small" id="prog" style="align-self:center;margin-left:auto"></span></div>
+      <div class="progress"><i id="progBar" style="width:0"></i></div>
+    </div>
+    <div id="checks">${CHECKS[f.type].map(c => checkCard(c, f)).join('')}</div>
+    <div class="card">
+      <label class="f">Notes for this ${esc(T.label.toLowerCase())}<textarea id="fNotes" placeholder="Anything else worth recording">${esc(f.notes)}</textarea></label>
+    </div>
+    <div style="display:grid;gap:10px">
+      <a class="btn pri big" href="#/s/${s.id}">✓ Done — back to section</a>
+      <button class="btn full" id="another">＋ Another ${esc(T.label.toLowerCase())} at this location</button>
+      <button class="btn danger full" id="delF">Delete this ${esc(T.label.toLowerCase())}</button>
+    </div></div>`;
+
+  const touch = () => { s.updated = Date.now(); save(); };
+  $('#fLoc').oninput = e => { f.loc = e.target.value; touch(); };
+  $('#fNotes').oninput = e => { f.notes = e.target.value; touch(); };
+  $$('#fPos .chip').forEach(b => b.onclick = () => { f.pos = f.pos === b.dataset.pos ? '' : b.dataset.pos; $$('#fPos .chip').forEach(x => x.classList.toggle('on', x.dataset.pos === f.pos)); touch(); });
+  $$('[data-opt]').forEach(el => el.onchange = () => {
+    f.opts[el.dataset.opt] = el.value;
+    if (el.dataset.opt === 'control' && el.value === 'signal' && !f.opts.pedsig) { f.opts.pedsig = 'yes'; $('[data-opt="pedsig"]').value = 'yes'; }
+    touch(); CHECKS[f.type].forEach(c => refreshCard(c, f)); refreshAll(f);
+  });
+  $$('#filt .chip').forEach(b => b.onclick = () => { FILTER = b.dataset.filt; refreshAll(f); });
+  $('#gpsBtn').onclick = () => doGPS(f, touch);
+  $('#another').onclick = () => { const n = newFeature(s, f.type, f); location.hash = `#/f/${s.id}/${n.id}`; toast(`New ${T.label.toLowerCase()} at ${f.loc || 'same location'}`); };
+  $('#delF').onclick = async () => {
+    if (!confirm('Delete this and all its readings and photos?')) return;
+    for (const id of allPhotoIds(f)) await PH.del(id).catch(() => {});
+    s.features = s.features.filter(x => x !== f); touch(); location.hash = `#/s/${s.id}`;
+  };
+  bindCards(s, f);
+  CHECKS[f.type].forEach(c => refreshCard(c, f));
+  renderThumbs(f, 'feat');
+  CHECKS[f.type].forEach(c => renderThumbs(f, c.n));
+  refreshAll(f);
+}
+function gpsText(f) {
+  if (!f.lat) return '<span class="muted">No GPS yet — stand at the feature and tap Get GPS.</span>';
+  const ft = Math.round(f.acc * 3.28084);
+  return `<b>${f.lat.toFixed(6)}, ${f.lon.toFixed(6)}</b> <span class="pill ${ft <= 16 ? 'pass' : ft <= 50 ? 'warn' : 'fail'}">±${ft} ft</span> <a href="https://maps.google.com/?q=${f.lat},${f.lon}" target="_blank" rel="noopener">check on map</a>`;
+}
+function doGPS(f, touch) {
+  if (!navigator.geolocation) { alert('This phone/browser does not support GPS here.'); return; }
+  const line = $('#gpsLine'), btn = $('#gpsBtn'); btn.disabled = true; line.innerHTML = '<span class="muted">Getting location… hold still for a few seconds.</span>';
+  let best = null, done = false;
+  const finish = err => {
+    if (done) return; done = true; navigator.geolocation.clearWatch(wid); clearTimeout(tm); btn.disabled = false;
+    if (best) { f.lat = best.coords.latitude; f.lon = best.coords.longitude; f.acc = best.coords.accuracy; f.gpsTime = new Date(best.timestamp).toISOString(); touch(); line.innerHTML = gpsText(f); btn.textContent = '📍 Update GPS'; }
+    else line.innerHTML = `<span style="color:var(--fail)">Could not get location${err ? ': ' + esc(err.message) : ''}. Check that location access is allowed for this site.</span>`;
+  };
+  const wid = navigator.geolocation.watchPosition(p => {
+    if (!best || p.coords.accuracy < best.coords.accuracy) best = p;
+    line.innerHTML = `<span class="muted">Improving… ±${Math.round(best.coords.accuracy * 3.28084)} ft</span>`;
+    if (best.coords.accuracy <= 5) finish();
+  }, err => finish(err), { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+  const tm = setTimeout(() => finish(), 12000);
+}
+
+function inputHTML(c, i, r) {
+  const val = r.v[i.k] ?? '';
+  const id = `in-${c.n}-${i.k}`;
+  if (i.type === 'num') return `<div class="inp"><div class="lb"><label for="${id}">${esc(i.label)}</label></div><div class="inrow"><input id="${id}" inputmode="decimal" autocomplete="off" data-c="${c.n}" data-k="${i.k}" value="${esc(val)}" placeholder="—"><span class="u">${i.unit}</span></div>${i.chips ? `<div class="chips">${i.chips.map(x => `<button class="chip ${val === x ? 'on' : ''}" data-c="${c.n}" data-k="${i.k}" data-chip="${x}">${x}"</button>`).join('')}</div>` : ''}</div>`;
+  if (i.type === 'yn') return `<div class="inp"><div class="lb">${esc(i.label)}</div><div class="seg">${[['yes', 'Yes'], ['no', 'No']].map(([v, l]) => `<button class="${val === v ? 'on' : ''}" data-c="${c.n}" data-k="${i.k}" data-yn="${v}">${l}</button>`).join('')}</div></div>`;
+  if (i.type === 'choice') return `<div class="inp"><div class="lb">${esc(i.label)}</div><div class="inrow"><select data-c="${c.n}" data-k="${i.k}">${i.opts.map(([v, l]) => `<option value="${v}" ${val === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div></div>`;
+  return '';
+}
+function checkCard(c, f) {
+  const r = rec(f, c.n);
+  return `<div class="chk" id="chk-${c.n}">
+    <div class="chk-h"><span class="num">${c.n}</span><span class="nm">${esc(c.name)}</span></div>
+    <div class="reqbox"><div class="bdg"><span class="bdgtxt">${esc(badgeOf(c, f))}</span>${c.sub ? ` <small>${esc(c.sub)}</small>` : ''}</div><div class="rtxt">${esc(c.req)}</div>${c.ref ? `<span class="ref">${esc(c.ref)}</span>` : ''}</div>
+    <details class="how"><summary>How to measure</summary><div>${esc(c.how)}</div></details>
+    ${c.inputs.map(i => inputHTML(c, i, r)).join('')}
+    <div class="res" id="res-${c.n}"></div>
+    <div class="stbtns">${[['pass', '✓ Pass'], ['fail', '✗ Fail'], ['na', 'N/A']].map(([v, l]) => `<button class="${v}" data-c="${c.n}" data-st="${v}">${l}</button>`).join('')}</div>
+    <div class="mism" id="mism-${c.n}"></div>
+    <div class="extra">
+      <input class="note" data-c="${c.n}" data-note="1" value="${esc(r.note)}" placeholder="Where / note (e.g. NE corner, near #42)">
+      <label class="btn photobtn">📷<input type="file" accept="image/*" capture="environment" data-photo="${c.n}"></label>
+      <div class="thumbs" id="th-${c.n}"></div>
+    </div>
+  </div>`;
+}
+function refreshCard(c, f) {
+  const card = $(`#chk-${c.n}`); if (!card) return;
+  const r = rec(f, c.n); const res = evalCheck(c, f);
+  // auto-set status from readings unless the evaluator chose one by hand
+  if (!r.man) r.s = res && res.s ? res.s : (c.inputs.length && Object.values(r.v).some(x => x !== '' && x != null) ? '' : r.s);
+  const box = $(`#res-${c.n}`);
+  if (res && res.text) { box.className = 'res show ' + (res.info || !res.s ? 'info' : res.s); box.innerHTML = esc(res.text).replace(/\n/g, '<br>'); }
+  else box.className = 'res';
+  $$(`[data-st]`, card).forEach(b => b.classList.toggle('on', b.dataset.st === r.s));
+  card.className = 'chk' + (r.s ? ' s-' + r.s : '');
+  const m = $(`#mism-${c.n}`);
+  if (r.man && res && res.s && res.s !== r.s && r.s !== 'na') { m.textContent = `Readings say ${res.s.toUpperCase()} — you set ${r.s.toUpperCase()}. Add a note explaining why.`; m.classList.add('show'); }
+  else m.classList.remove('show');
+  $('.bdgtxt', card).textContent = badgeOf(c, f);
+}
+function refreshAll(f) {
+  CHECKS[f.type].forEach(c => {
+    const card = $(`#chk-${c.n}`); if (!card) return;
+    const vis = visible(f.type, c, f), s = rec(f, c.n).s;
+    const show = vis && (FILTER === 'all' || (FILTER === 'todo' && !s) || (FILTER === 'fail' && s === 'fail'));
+    card.classList.toggle('hide', !show);
+  });
+  $$('#filt .chip').forEach(b => b.classList.toggle('on', b.dataset.filt === FILTER));
+  const st = featStats(f);
+  $('#prog').textContent = st.excluded ? 'Not evaluated' : `${st.done}/${st.total} done${st.fails ? ` · ${st.fails} issue${st.fails === 1 ? '' : 's'}` : ''}`;
+  $('#progBar').style.width = st.total ? (100 * st.done / st.total) + '%' : '0';
+  const on = TYPES[f.type].opts.find(o => o.k === 'owner') && OWNER_NOTE[f.opts.owner];
+  $('#ownerNote').innerHTML = on ? `<div class="banner ${on.cls}" style="margin:4px 0 0">${esc(on.text)}</div>` : '';
+  if (f.type === 'ramp' && rec(f, 1).s === 'fail' && FILTER === 'all') { /* missing ramp: rest hidden */ }
+}
+function bindCards(s, f) {
+  const box = $('#checks');
+  const touch = () => { s.updated = Date.now(); save(); };
+  const after = n => { const c = CHECKS[f.type].find(x => x.n === n); refreshCard(c, f);
+    // checks that read other checks
+    if (f.type === 'ramp' && n === 2) refreshCard(CHECKS.ramp[7], f);
+    if (f.type === 'walk' && n === 1) refreshCard(CHECKS.walk[1], f);
+    refreshAll(f); touch(); };
+  box.addEventListener('input', e => {
+    const el = e.target, n = +el.dataset.c; if (!n) return;
+    const r = rec(f, n);
+    if (el.dataset.note) { r.note = el.value; touch(); return; }
+    if (el.dataset.k) { r.v[el.dataset.k] = el.value; $$(`[data-chip][data-c="${n}"][data-k="${el.dataset.k}"]`).forEach(b => b.classList.toggle('on', b.dataset.chip === el.value)); after(n); }
+  });
+  box.addEventListener('change', e => { const el = e.target; if (el.tagName === 'SELECT' && el.dataset.c) { rec(f, +el.dataset.c).v[el.dataset.k] = el.value; after(+el.dataset.c); } });
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !b.dataset.c) return;
+    const n = +b.dataset.c, r = rec(f, n);
+    if (b.dataset.st) {
+      if (r.s === b.dataset.st && r.man) { r.man = false; r.s = ''; } // tap again to clear
+      else { r.s = b.dataset.st; r.man = true; }
+      after(n);
+      if (f.type === 'ramp' && n === 1) { CHECKS.ramp.forEach(c => refreshCard(c, f)); refreshAll(f); if (r.s === 'fail') toast('Ramp missing — other checks skipped'); }
+    } else if (b.dataset.chip) {
+      const inp = $(`#in-${n}-${b.dataset.k}`); inp.value = b.dataset.chip; r.v[b.dataset.k] = b.dataset.chip;
+      $$(`[data-chip][data-c="${n}"][data-k="${b.dataset.k}"]`).forEach(x => x.classList.toggle('on', x === b)); after(n);
+    } else if (b.dataset.yn) {
+      const k = b.dataset.k; r.v[k] = r.v[k] === b.dataset.yn ? '' : b.dataset.yn;
+      $$(`[data-yn][data-c="${n}"][data-k="${k}"]`).forEach(x => x.classList.toggle('on', x.dataset.yn === r.v[k])); after(n);
+    } else if (b.dataset.delph) { delPhoto(s, f, b.dataset.where, b.dataset.delph); }
+  });
+  $('#fv').addEventListener('change', async e => {
+    const el = e.target; if (!el.dataset || !el.dataset.photo || !el.files || !el.files[0]) return;
+    const where = el.dataset.photo; const file = el.files[0]; el.value = '';
+    try {
+      toast('Saving photo…');
+      const blob = await resizePhoto(file);
+      const list = where === 'feat' ? (f.ph = f.ph || []) : rec(f, +where).ph;
+      const seq = (f.phseq = (f.phseq || 0) + 1);
+      const name = `${f.code}${where === 'feat' ? '' : '-c' + String(where).padStart(2, '0')}-${seq}.jpg`;
+      const id = uid(); await PH.put(id, blob); list.push({ id, name, t: Date.now() }); touch();
+      renderThumbs(f, where); toast(`Photo saved: ${name}`);
+    } catch (err) { alert('Could not save photo: ' + err.message); }
+  });
+  $('#th-feat').addEventListener('click', e => { const b = e.target.closest('button[data-delph]'); if (b) delPhoto(s, f, 'feat', b.dataset.delph); });
+}
+async function renderThumbs(f, where) {
+  const el = $(`#th-${where}`); if (!el) return;
+  const list = where === 'feat' ? (f.ph || []) : (rec(f, +where).ph || []);
+  const html = await Promise.all(list.map(async p => `<div class="thumb"><img src="${await thumbURL(p.id)}" alt=""><div class="pn">${esc(p.name)}</div><button data-c="${where === 'feat' ? '' : where}" data-where="${where}" data-delph="${p.id}" aria-label="Delete photo">×</button></div>`));
+  el.innerHTML = html.join('');
+}
+async function delPhoto(s, f, where, id) {
+  if (!confirm('Delete this photo?')) return;
+  const list = where === 'feat' ? f.ph : rec(f, +where).ph;
+  const i = list.findIndex(p => p.id === id); if (i >= 0) list.splice(i, 1);
+  await PH.del(id).catch(() => {}); s.updated = Date.now(); save(); renderThumbs(f, where);
+}
+
+/* ---------- Requirements reference ---------- */
+function refView() {
+  setHeader('Requirements'); setNav('ref');
+  const order = ['ramp', 'walk', 'cross', 'bus'];
+  const dummy = { opts: { control: '' } };
+  const clr = [20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 80, 90, 100];
+  app.innerHTML = `
+    <div class="banner info">Every requirement from the City checklist. PROWAG (U.S. Access Board, 2023) section numbers are shown so you can look them up; protruding objects, headroom and reach come from the 2010 ADA Standards.</div>
+    <div class="card"><h2>Equipment</h2><div>2 ft digital level (smart level) · 25 ft tape · ruler marked in ⅛ in · stopwatch · this phone.</div>
+    <div class="muted small" style="margin-top:6px">Record slopes to the nearest 0.1% and distances to the nearest inch, using the steepest slope and narrowest width you find. Photograph every issue.</div></div>
+    <div class="chips" style="margin-bottom:6px">${order.map(t => `<a class="chip" href="#ref-${t}" onclick="document.getElementById('ref-${t}').scrollIntoView();return false;">${TYPES[t].label}</a>`).join('')}<a class="chip" href="#ref-temp" onclick="document.getElementById('ref-temp').scrollIntoView();return false;">Temporary routes</a></div>
+    ${order.map(t => `<div class="ref-sec" id="ref-${t}"><h3>${TYPES[t].icon} ${TYPES[t].label}s</h3><div class="muted small" style="margin-bottom:8px">${esc(TYPES[t].intro)}</div>
+      ${CHECKS[t].map(c => `<div class="chk"><div class="chk-h"><span class="num">${c.n}</span><span class="nm">${esc(c.name)}</span></div>
+        <div class="reqbox"><div class="bdg">${esc(t === 'cross' && c.n === 2 ? '2.1% stop/yield · 5% signal or uncontrolled · street grade midblock' : badgeOf(c, dummy))}${c.sub ? ` <small>${esc(c.sub)}</small>` : ''}</div><div class="rtxt">${esc(c.req)}</div>${c.ref ? `<span class="ref">${esc(c.ref)}</span>` : ''}</div>
+        <div class="muted small"><b>How:</b> ${esc(c.how)}</div></div>`).join('')}
+      ${t === 'cross' ? `<div class="card"><h2>Minimum flashing DON’T WALK time</h2><div class="muted small" style="margin-bottom:8px">Curb-to-curb distance ÷ 3.5 ft/s, rounded up. Add the 7 s walk interval for the minimum total.</div>
+        <table class="t"><tr><th>Crossing (ft)</th><th>Flashing DON’T WALK (s)</th><th>WALK + flashing (s)</th></tr>${clr.map(d => `<tr><td>${d}</td><td>${Math.ceil(d / 3.5 - 1e-9)}</td><td>${Math.ceil(d / 3.5 - 1e-9) + 7}</td></tr>`).join('')}</table></div>` : ''}
+      ${t === 'bus' ? `<div class="card"><h2>Which bus stops to evaluate</h2><ul style="margin:0;padding-left:20px">
+        <li>City streets inside City limits: evaluate, even where HAPCAP owns the sign or shelter.</li>
+        <li>State routes inside City limits: confirm with Engineering and Public Works who maintains the sidewalk first.</li>
+        <li>Ohio University property: list the stop and note OU as the owner; OU is responsible for the boarding area.</li>
+        <li>Outside City limits (The Plains, Chauncey, Albany, Nelsonville): do not evaluate or count.</li></ul></div>` : ''}
+    </div>`).join('')}
+    <div class="ref-sec" id="ref-temp"><h3>Temporary pedestrian routes (not scored)</h3>
+      <div class="card"><div class="muted small" style="margin-bottom:8px">Use when reviewing work-zone plans or complaints.</div><ul style="margin:0;padding-left:20px">
+      <li><b>MIN 48 in</b> wide alternate route (R303.4)</li>
+      <li>Stable, firm, slip resistant; no less accessible than the closed sidewalk (R303.3)</li>
+      <li>Continuous detectable edging the full length: top edge <b>MIN 32 in</b>, bottom edge <b>MAX 2 in</b> above the walking surface (R303.6)</li>
+      <li>A curb ramp or blended transition wherever the route crosses a curb (R303.5)</li></ul></div></div>
+    <div class="card"><h2>Sources</h2><ul style="margin:0;padding-left:20px;font-size:15px">
+      <li><a href="https://www.access-board.gov/prowag/technical.html" target="_blank" rel="noopener">PROWAG technical requirements</a> (U.S. Access Board, 2023)</li>
+      <li><a href="https://www.ecfr.gov/current/title-36/chapter-XI/part-1191/appendix-Appendix%20D%20to%20Part%201191" target="_blank" rel="noopener">2010 ADA Standards, sections 307 and 308</a></li>
+      <li><a href="https://highways.dot.gov/sites/fhwa.dot.gov/files/2025-03/prowag.pdf" target="_blank" rel="noopener">FHWA information sheet on the final PROWAG</a></li>
+      <li><a href="https://www.transportation.ohio.gov/working/engineering/roadway/ada/ada-compliant-curb-ramp-measuring-guide" target="_blank" rel="noopener">ODOT ADA-Compliant Curb Ramp Measuring Guide</a></li></ul></div>`;
+}
+
+/* ---------- Export ---------- */
+function csvCell(v) { const s = String(v ?? ''); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function toCSV(rows) { return '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n'); }
+function readingText(c, r) {
+  return c.inputs.map(i => { const v = r.v[i.k]; if (v === undefined || v === '') return null;
+    if (i.type === 'num') { const x = num(v); return x === null ? null : `${i.label}: ${fmt(x, i.unit)}`; }
+    if (i.type === 'yn') return `${i.label} ${v}`;
+    if (i.type === 'choice') { const o = i.opts.find(o => o[0] === v); return o && v ? `${i.label} ${o[1]}` : null; }
+  }).filter(Boolean).join('; ');
+}
+const CHECK_COLS = ['Section', 'Date', 'Evaluator(s)', 'Street', 'From', 'To', 'Feature ID', 'Feature type', 'Location', 'Position', 'Latitude', 'Longitude', 'GPS accuracy (ft)', 'Feature options', 'Check #', 'Check', 'Requirement', 'Reference', 'Reading', 'Result', 'Out of compliance by', 'Unit', 'Status set by', 'Note', 'Photos', 'Feature notes'];
+function checkRows(onlyFails) {
+  const rows = [CHECK_COLS];
+  DB.sections.forEach(s => s.features.forEach(f => {
+    const T = TYPES[f.type]; const optsTxt = T.opts.map(o => { const ch = o.choices.find(c => c[0] === f.opts[o.k]); return ch && ch[0] ? `${o.label.replace(/\?$/, '')}: ${ch[1]}` : null; }).filter(Boolean).join('; ');
+    const base = [s.code, s.date, s.evaluators, s.street, s.from, s.to, f.code, T.label, f.loc, f.pos, f.lat ?? '', f.lon ?? '', f.acc ? Math.round(f.acc * 3.28084) : '', optsTxt];
+    if (f.type === 'bus' && f.opts.owner === 'outside') { if (!onlyFails) rows.push([...base, '', 'Not evaluated', 'Outside City limits', '', '', 'Not evaluated', '', '', '', '', (f.ph || []).map(p => p.name).join(' '), f.notes]); return; }
+    CHECKS[f.type].forEach(c => {
+      if (!visible(f.type, c, f)) return;
+      const r = rec(f, c.n); if (onlyFails && r.s !== 'fail') return;
+      const res = evalCheck(c, f);
+      const photos = (r.ph || []).map(p => p.name);
+      rows.push([...base, c.n, c.name, badgeOf(c, f) + (c.sub ? ` (${c.sub})` : ''), c.ref, readingText(c, r), r.s ? ({ pass: 'Pass', fail: 'FAIL', na: 'N/A' })[r.s] : 'Not checked',
+        r.s === 'fail' && res && res.over ? res.over : '', r.s === 'fail' && res && res.over ? res.unit : '', r.s ? (r.man ? 'Evaluator' : 'Auto from reading') : '', r.note, photos.join(' '), f.notes]);
+    });
+  }));
+  return rows;
+}
+function sectionRows() {
+  const rows = [['Section', 'Date', 'Evaluator(s)', 'Street', 'From', 'To', 'Features checked', 'Checks done', 'Checks total', 'Issues', 'Complete', 'Result', 'Notes']];
+  DB.sections.forEach(s => { const st = secStats(s); rows.push([s.code, s.date, s.evaluators, s.street, s.from, s.to, st.feats, st.done, st.total, st.fails, s.complete ? 'Yes' : 'No',
+    st.fails ? `${st.fails} issue(s)` : (st.feats && st.done === st.total ? 'No issues found' : 'In progress'), s.notes]); });
+  return rows;
+}
+function featureRows() {
+  const rows = [['Section', 'Feature ID', 'Feature type', 'Location', 'Position', 'Latitude', 'Longitude', 'GPS accuracy (ft)', 'Checks done', 'Checks total', 'Issues', 'Failed checks', 'Notes', 'Feature photos']];
+  DB.sections.forEach(s => s.features.forEach(f => { const st = featStats(f);
+    const failed = CHECKS[f.type].filter(c => visible(f.type, c, f) && rec(f, c.n).s === 'fail').map(c => `${c.n} ${c.name}`).join('; ');
+    rows.push([s.code, f.code, TYPES[f.type].label, f.loc, f.pos, f.lat ?? '', f.lon ?? '', f.acc ? Math.round(f.acc * 3.28084) : '', st.done, st.total, st.excluded ? 'Not evaluated' : st.fails, failed, f.notes, (f.ph || []).map(p => p.name).join(' ')]); }));
+  return rows;
+}
+function geojson() {
+  const feats = [];
+  DB.sections.forEach(s => s.features.forEach(f => { if (!f.lat) return; const st = featStats(f);
+    feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [f.lon, f.lat] }, properties: { section: s.code, street: s.street, date: s.date, feature_id: f.code, type: TYPES[f.type].label, location: f.loc, position: f.pos, gps_acc_ft: Math.round(f.acc * 3.28084), checks_done: st.done, checks_total: st.total, issues: st.fails,
+      failed_checks: CHECKS[f.type].filter(c => visible(f.type, c, f) && rec(f, c.n).s === 'fail').map(c => `${c.n} ${c.name}: ${readingText(c, rec(f, c.n))}`).join(' | ') } }); }));
+  return JSON.stringify({ type: 'FeatureCollection', features: feats }, null, 1);
+}
+function stamp() { const d = new Date(); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
+function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+async function shareFile(blob, name) {
+  const file = new File([blob], name, { type: blob.type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  download(blob, name);
+}
+// minimal ZIP writer (no compression – photos are already JPEG)
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  for (const f of files) {
+    const nm = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, 0, true); h.setUint16(12, 0x21, true);
+    h.setUint32(14, crc, true); h.setUint32(18, n, true); h.setUint32(22, n, true); h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+    parts.push(h.buffer, nm, f.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, 0, true); c.setUint16(14, 0x21, true);
+    c.setUint32(16, crc, true); c.setUint32(20, n, true); c.setUint32(24, n, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    central.push(c.buffer, nm); off += 30 + nm.length + n;
+  }
+  const csize = central.reduce((a, b) => a + b.byteLength, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csize, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, e.buffer], { type: 'application/zip' });
+}
+async function buildZip() {
+  const enc = new TextEncoder(); const files = [];
+  const add = (name, text) => files.push({ name, data: enc.encode(text) });
+  add('1_issues.csv', toCSV(checkRows(true)));
+  add('2_all_checks.csv', toCSV(checkRows(false)));
+  add('3_features.csv', toCSV(featureRows()));
+  add('4_sections.csv', toCSV(sectionRows()));
+  add('features.geojson', geojson());
+  add('backup.json', JSON.stringify(DB));
+  for (const s of DB.sections) for (const f of s.features) {
+    const lists = [f.ph || [], ...Object.values(f.checks).map(r => r.ph || [])];
+    for (const l of lists) for (const p of l) { const b = await PH.get(p.id); if (b) files.push({ name: 'photos/' + p.name, data: new Uint8Array(await b.arrayBuffer()) }); }
+  }
+  return makeZip(files);
+}
+function dataView() {
+  setHeader('Export & backup'); setNav('data');
+  const nS = DB.sections.length, nF = DB.sections.reduce((a, s) => a + s.features.length, 0), nI = DB.sections.reduce((a, s) => a + secStats(s).fails, 0);
+  const nP = DB.sections.reduce((a, s) => a + s.features.reduce((b, f) => b + allPhotoIds(f).length, 0), 0);
+  app.innerHTML = `
+    <div class="card"><h2>On this phone</h2><div class="pills"><span class="pill blue">${nS} sections</span><span class="pill blue">${nF} features</span><span class="pill fail">${nI} issues</span><span class="pill blue">${nP} photos</span></div></div>
+    <div class="banner warn">Everything is stored only on this phone. Export at the end of each day and save the file somewhere shared (email, OneDrive, Google Drive, etc.).</div>
+    <div class="card"><h2>Spreadsheets (open in Excel)</h2>
+      <div style="display:grid;gap:10px">
+        <button class="btn pri full" data-exp="issues">Issues only (CSV)</button>
+        <button class="btn full" data-exp="all">Every check, pass & fail (CSV)</button>
+        <button class="btn full" data-exp="feats">One row per feature (CSV)</button>
+        <button class="btn full" data-exp="secs">Sections summary (CSV)</button>
+      </div>
+      <div class="muted small" style="margin-top:8px">The issues file has one row per failed check with the reading, the limit, and how far out of compliance it is — ready for the prioritization matrix.</div>
+    </div>
+    <div class="card"><h2>Everything + photos</h2>
+      <button class="btn pri full" data-exp="zip">Download full export (.zip)</button>
+      <div class="muted small" style="margin-top:8px">Contains all four spreadsheets, a GIS map file (GeoJSON — opens in ArcGIS or QGIS), a backup file, and every photo named to match the spreadsheet.</div>
+    </div>
+    <div class="card"><h2>Move data between phones</h2>
+      <div style="display:grid;gap:10px">
+        <button class="btn full" data-exp="backup">Save backup file (.json)</button>
+        <label class="btn full photobtn">Load / merge a backup file<input type="file" accept=".json,application/json" id="imp"></label>
+      </div>
+      <div class="muted small" style="margin-top:8px">Merging adds sections from the file; sections already on this phone are updated if the file’s copy is newer. Backup files don’t include photos — use the .zip for those.</div>
+    </div>
+    <div class="card"><h2>Danger zone</h2><button class="btn danger full" id="wipe">Delete all data on this phone</button></div>`;
+  const run = async (kind) => {
+    const st = stamp();
+    if (kind === 'issues') shareFile(new Blob([toCSV(checkRows(true))], { type: 'text/csv' }), `ROW_issues_${st}.csv`);
+    if (kind === 'all') shareFile(new Blob([toCSV(checkRows(false))], { type: 'text/csv' }), `ROW_all_checks_${st}.csv`);
+    if (kind === 'feats') shareFile(new Blob([toCSV(featureRows())], { type: 'text/csv' }), `ROW_features_${st}.csv`);
+    if (kind === 'secs') shareFile(new Blob([toCSV(sectionRows())], { type: 'text/csv' }), `ROW_sections_${st}.csv`);
+    if (kind === 'backup') shareFile(new Blob([JSON.stringify(DB)], { type: 'application/json' }), `ROW_backup_${st}.json`);
+    if (kind === 'zip') { toast('Building export…'); const z = await buildZip(); shareFile(z, `ROW_export_${st}.zip`); }
+  };
+  $$('[data-exp]').forEach(b => b.onclick = () => run(b.dataset.exp).catch(e => alert('Export failed: ' + e.message)));
+  $('#imp').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      const d = JSON.parse(await file.text()); if (!d.sections) throw new Error('Not a backup file');
+      let added = 0, updated = 0;
+      d.sections.forEach(s => { const cur = getSec(s.id); if (!cur) { DB.sections.push(s); added++; } else if ((s.updated || 0) > (cur.updated || 0)) { Object.assign(cur, s); updated++; } });
+      DB.seq = Math.max(DB.seq, d.seq || 1); save(); alert(`Merged: ${added} new section(s), ${updated} updated.`); dataView();
+    } catch (err) { alert('Could not load that file: ' + err.message); }
+  };
+  $('#wipe').onclick = async () => {
+    if (!confirm('Delete ALL sections, readings and photos on this phone? Export first! This cannot be undone.')) return;
+    if (prompt('Type DELETE to confirm') !== 'DELETE') return;
+    DB = { sections: [], seq: 1, settings: DB.settings }; save(); await PH.clear().catch(() => {}); toast('All data deleted'); dataView();
+  };
+}
+
+/* ---------- start ---------- */
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+route();
+</script>
+</body>
+</html>
